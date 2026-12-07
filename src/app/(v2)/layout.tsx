@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PixelIcon } from "@/components/v2/pixel-icons";
+import { SiteNav } from "@/components/v2/site-nav";
 
 // ============================================
 // The Virtualympics — the front door
 // ============================================
-// The next event is a Casualympics spin-off, and the marquee on the home page
-// says so. This is its site, on the inverted palette (see the second block of
-// globals.css). It shares the document and the providers with the 2026 site
-// and nothing else: no navy navbar, no light background, no countdown to a date
-// anybody knows.
+// The event is a Casualympics spin-off, and the marquee on the home page says
+// so. This is its site, on the inverted palette (see the second block of
+// globals.css): the front door, the public pages, the captain and admin
+// screens, and the sign-in flow all sit inside this chrome.
 //
 // The next event is gaming-themed, so the chrome is a cabinet's: a bitmap face,
 // hard 4px edges, sprites instead of line icons, and a marquee bar across the
@@ -17,14 +17,13 @@ import { PixelIcon } from "@/components/v2/pixel-icons";
 // black glass and phosphor teal, which is the right two colours for this. What
 // changed is the *shape* of everything: nothing on these pages has a curve.
 //
-// Deliberately its own chrome rather than a themed version of the old one. The
-// two sites are meant to feel like different places — you should know which one
-// you're on before you've read a word of it.
+// The 2026 site that used to sit beside this one has been retired; its pages
+// are in git history, and its tables are still in the database, untouched.
 
 export const metadata: Metadata = {
   title: "Virtualympics™ | Press start",
   description:
-    "Insert coin. The Virtualympics™ — a Casualympics spin-off of the 2026 event — is gaming-themed and opens on Sunday 3 January 2027. The 2026 site, leaderboard, teams, rules and results included, is still live.",
+    "Insert coin. The Virtualympics™ — a gaming-themed Casualympics spin-off — runs 3 to 9 January 2027: six teams, thirty players, live drafts and standings.",
 };
 
 export default function NextLayout({
@@ -43,19 +42,13 @@ export default function NextLayout({
             <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-signal transition-none group-hover:bg-signal-bright">
               <PixelIcon name="runner" className="h-5 w-5 text-void" />
             </span>
-            <span className="font-pixel truncate text-[11px] leading-none sm:text-sm">
+            <span className="font-pixel hidden truncate text-[11px] leading-none min-[420px]:inline sm:text-sm">
               <span className="text-bone">VIRTUAL</span>
               <span className="text-signal">YMPICS</span>
             </span>
           </Link>
 
-          {/* Hard-edged, and it moves into its own shadow when pressed. */}
-          <Link
-            href="/2026"
-            className="pixel-press pixel-drop font-pixel shrink-0 bg-void px-3 py-2.5 text-[9px] leading-none text-signal ring-2 ring-signal ring-inset hover:bg-signal hover:text-void sm:text-[10px]"
-          >
-            2026 <span className="hidden sm:inline">SITE</span> &gt;
-          </Link>
+          <SiteNav />
         </div>
       </header>
 

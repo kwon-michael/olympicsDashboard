@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Creates an admin, volunteer, or captain account, depending on which shared
-// access code was entered. The code gates who can create an account — no schema
-// edits required to onboard someone. The admin code comes from ADMIN_SIGNUP_CODE;
-// the volunteer code from VOLUNTEER_SIGNUP_CODE; the captain code from
-// CAPTAIN_SIGNUP_CODE (both defaulting to a known value so onboarding works
-// without extra configuration).
+// Creates an admin or captain account, depending on which shared access code
+// was entered. The code gates who can create an account — no schema edits
+// required to onboard someone. The admin code comes from ADMIN_SIGNUP_CODE and
+// the captain code from CAPTAIN_SIGNUP_CODE (defaulting to a known value so
+// onboarding works without extra configuration). Linking a captain account to
+// its team is done by an admin in the control panel.
 export async function POST(request: Request) {
   const adminCode = process.env.ADMIN_SIGNUP_CODE;
-  const volunteerCode = process.env.VOLUNTEER_SIGNUP_CODE ?? "bestvolunteerever";
   const captainCode = process.env.CAPTAIN_SIGNUP_CODE ?? "Captain1";
-  if (!adminCode && !volunteerCode && !captainCode) {
+  if (!adminCode && !captainCode) {
     return NextResponse.json(
       { error: "Sign-up is not configured. Contact an administrator." },
       { status: 500 }
@@ -57,11 +56,9 @@ export async function POST(request: Request) {
   }
   // The entered code decides the role. Admin code is checked first so that if
   // codes were ever set to the same value, admin wins.
-  let role: "admin" | "volunteer" | "captain";
+  let role: "admin" | "captain";
   if (adminCode && code === adminCode) {
     role = "admin";
-  } else if (volunteerCode && code === volunteerCode) {
-    role = "volunteer";
   } else if (captainCode && code === captainCode) {
     role = "captain";
   } else {

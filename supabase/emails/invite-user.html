@@ -3,78 +3,113 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>You're Invited!</title>
+  <!-- The email is dark by design. These tell mail apps not to "fix" it by
+       inverting the colours in dark mode. -->
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>You're invited</title>
+  <!-- The site's bitmap face. Apple Mail and iOS load it; Gmail and Outlook
+       ignore web fonts and fall back to the monospace in each font stack,
+       which still reads as the same arcade screen. -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    body { margin: 0; padding: 0; }
+    a { text-decoration: none; }
+    @media only screen and (max-width: 520px) {
+      .card-pad { padding: 28px 20px !important; }
+      .title { font-size: 16px !important; }
+    }
+  </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f0f2f5; font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f0f2f5; padding: 40px 0;">
+<body style="margin: 0; padding: 0; background-color: #050505;">
+  <!-- Preheader: the preview line shown next to the subject in the inbox. -->
+  <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
+    You've been invited to the Virtualympics. Accept to set up your account.
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#050505" style="background-color: #050505;">
     <tr>
-      <td align="center">
-        <table role="presentation" width="480" cellspacing="0" cellpadding="0" style="max-width: 480px; width: 100%;">
-          <!-- Header -->
+      <td align="center" style="padding: 40px 16px;">
+        <table role="presentation" width="480" cellspacing="0" cellpadding="0" border="0" style="width: 100%; max-width: 480px;">
+
+          <!-- Wordmark -->
           <tr>
-            <td align="center" style="padding: 0 0 32px;">
-              <table role="presentation" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="background-color: #E94560; width: 40px; height: 40px; border-radius: 10px; text-align: center; vertical-align: middle;">
-                    <span style="color: #ffffff; font-size: 20px; font-weight: bold; line-height: 40px;">N</span>
-                  </td>
-                  <td style="padding-left: 10px;">
-                    <span style="font-size: 16px; font-weight: 800; color: #16213E; letter-spacing: 0.5px;">NEIGHBORHOOD </span>
-                    <span style="font-size: 16px; font-weight: 800; color: #F5A623; letter-spacing: 0.5px;">OLYMPICS</span>
-                  </td>
-                </tr>
-              </table>
+            <td align="center" style="padding: 0 0 28px;">
+              <span style="font-family: 'Press Start 2P', 'Courier New', Courier, monospace; font-size: 16px; line-height: 24px; color: #E9DEC1;">VIRTUAL</span><span style="font-family: 'Press Start 2P', 'Courier New', Courier, monospace; font-size: 16px; line-height: 24px; color: #16BA9F;">YMPICS</span>
             </td>
           </tr>
-          <!-- Card -->
+
+          <!-- The box: a 4px hard frame, like the panels on the site. -->
           <tr>
-            <td style="background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;">
-              <div style="height: 4px; background: linear-gradient(90deg, #F5A623, #FFD166);"></div>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+            <td bgcolor="#000000" style="background-color: #000000; border: 4px solid #1D1710;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+
+                <!-- Title bar -->
                 <tr>
-                  <td style="padding: 40px 36px;">
-                    <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 800; color: #16213E; text-transform: uppercase; letter-spacing: 0.5px;">
-                      You're Invited!
-                    </h1>
-                    <p style="margin: 0 0 28px; font-size: 14px; color: #64748B; line-height: 1.6;">
-                      You've been invited to join the Casualympics&trade;! Click below to accept your invitation and create your account.
+                  <td align="center" style="padding: 28px 24px; border-bottom: 4px solid #1D1710;">
+                    <p style="margin: 0 0 14px; font-family: 'Press Start 2P', 'Courier New', Courier, monospace; font-size: 11px; line-height: 16px; color: #16BA9F;">
+                      PLAYER 2 HAS JOINED
                     </p>
-                    <!-- CTA Button -->
-                    <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto 28px;">
+                    <h1 class="title" style="margin: 0; font-family: 'Press Start 2P', 'Courier New', Courier, monospace; font-size: 20px; line-height: 30px; font-weight: normal; color: #E9DEC1;">
+                      YOU&#39;RE INVITED
+                    </h1>
+                  </td>
+                </tr>
+
+                <!-- Body -->
+                <tr>
+                  <td class="card-pad" style="padding: 32px 36px;">
+                    <p style="margin: 0 0 28px; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 15px; line-height: 24px; color: #9B8B74;">
+                      You've been invited to help run the Virtualympics. Press the button to accept, then choose a password and add your name.
+                    </p>
+
+                    <!-- Button: near-black on teal, the highest-contrast pair in
+                         the palette. The darker right and bottom edge is the
+                         site's hard drop shadow, drawn as borders so it
+                         survives email clients. -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 28px;">
                       <tr>
-                        <td style="background-color: #F5A623; border-radius: 12px;">
-                          <a href="{{ .ConfirmationURL }}" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none;">
-                            Accept Invitation
+                        <td align="center" bgcolor="#16BA9F" style="background-color: #16BA9F; border-right: 4px solid #00947E; border-bottom: 4px solid #00947E;">
+                          <a href="{{ .ConfirmationURL }}" target="_blank" style="display: block; padding: 18px 24px; font-family: 'Press Start 2P', 'Courier New', Courier, monospace; font-size: 14px; line-height: 20px; font-weight: bold; color: #050505; text-decoration: none;">
+                            ACCEPT INVITE &gt;
                           </a>
                         </td>
                       </tr>
                     </table>
-                    <!-- Info box -->
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 20px;">
+
+                    <!-- Notice -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px;">
                       <tr>
-                        <td style="background-color: #F0F9FF; border-radius: 8px; padding: 12px 16px; border-left: 3px solid #3B82F6;">
-                          <p style="margin: 0; font-size: 12px; color: #1E40AF; line-height: 1.5;">
-                            Once you accept, you'll be able to join a team, compete in events, and track scores on the live leaderboard.
+                        <td bgcolor="#050505" style="background-color: #050505; border: 2px solid #F2C14E; padding: 12px 16px;">
+                          <p style="margin: 0; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 13px; line-height: 20px; color: #F2C14E;">
+                            This invitation expires in 1 hour. If you weren't expecting it, you can ignore this email.
                           </p>
                         </td>
                       </tr>
                     </table>
-                    <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-                      If you weren't expecting this invitation, you can safely ignore this email.
+
+                    <!-- Fallback link, for mail apps that block buttons. -->
+                    <p style="margin: 0 0 6px; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 12px; line-height: 18px; color: #9B8B74;">
+                      Button not working? Paste this into your browser:
+                    </p>
+                    <p style="margin: 0; font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace; font-size: 12px; line-height: 18px; word-break: break-all;">
+                      <a href="{{ .ConfirmationURL }}" target="_blank" style="color: #16BA9F; text-decoration: underline;">{{ .ConfirmationURL }}</a>
                     </p>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
+
           <!-- Footer -->
           <tr>
             <td align="center" style="padding: 28px 0 0;">
-              <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-                Casualympics&trade; &mdash; Digital Command Center
+              <p style="margin: 0; font-family: 'Press Start 2P', 'Courier New', Courier, monospace; font-size: 9px; line-height: 16px; color: #9B8B74;">
+                VIRTUALYMPICS&trade; &middot; 3&ndash;9 JAN 2027
               </p>
             </td>
           </tr>
+
         </table>
       </td>
     </tr>

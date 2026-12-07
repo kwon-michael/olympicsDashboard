@@ -1,0 +1,425 @@
+-- ============================================
+-- The Virtualympics — event schema
+-- ============================================
+-- Everything the 2027 event runs on: teams, players, the game pools, the points
+-- earners, draft templates, matches, drafts, blind lineups, the points ledger,
+-- spins, the Finals Day bracket, the event switches and the audit trail.
+--
+-- Every table is prefixed `vo_` and none of them reference the 2026 tables, so
+-- the old event's data is left exactly as it was. The one shared table is
+-- public.users: admins and captains sign in with the same accounts as before.
+--
+-- The write model
+-- ---------------
+-- Every table is publicly readable (except the three noted below) and NONE has a
+-- write policy. All writes go through the app's server actions, which check the
+-- rules (whose turn, is the game still available, is the token used) and then
+-- write with the service role. The browser can read and subscribe; it can never
+-- write. That is what makes the server the single source of truth.
+--
+-- Hidden from the public, at the database level (so API calls can't see them
+-- either, and Realtime only delivers them to people allowed to read them):
+--   * vo_lineups        — a team's own captain and admins, until revealed
+--   * vo_draft_secrets  — the simultaneous Block 1 choices, until both are in
+--   * vo_audit          — admins only
+--
+-- The audit trail
+-- ---------------
+-- An AFTER trigger on every table writes a vo_audit row with the full before and
+-- after of the row, in the same transaction as the write. The server tells the
+-- trigger who is acting and what they're doing through request headers
+-- (x-vo-actor, x-vo-action, x-vo-request), which PostgREST exposes to SQL as
+-- `request.headers`. A write made any other way — say, by hand in the Supabase
+-- SQL editor — is still logged, just without an actor.
+--
+-- Safe to run more than once: IF NOT EXISTS / CREATE OR REPLACE / DROP .. IF
+-- EXISTS throughout, and the Realtime publication adds swallow duplicates.
+--
+-- Default event config (games, earners, draft templates, placeholder teams) is
+-- NOT seeded here: it lives in src/lib/vo/defaults.ts and an admin loads it from
+-- the control panel ("Load defaults"), which only inserts what's missing.
+-- ============================================
+
+BEGIN;
+
+-- ----------------------------------------------------------------------------
+-- Helpers
+-- ----------------------------------------------------------------------------
+-- SECURITY DEFINER so they can read public.users from inside an RLS policy
+-- without recursing through that table's own policies.
+CREATE OR REPLACE FUNCTION public.vo_is_admin()
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin');
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Teams and players
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_teams (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name TEXT NOT NULL,
+  color TEXT NOT NULL DEFAULT '#16BA9F',
+  banner_url TEXT,
+  pool TEXT CHECK (pool IN ('A', 'B')),
+  -- The account that captains this team. One team per account.
+  captain_user_id UUID UNIQUE REFERENCES public.users(id) ON DELETE SET NULL,
+  -- The team's current seed (1 = top). While seed_locked is true the seed is
+  -- frozen, so a standings change can't flip "higher seed" mid-draft.
+  seed INT,
+  seed_locked BOOLEAN NOT NULL DEFAULT false,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.vo_players (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  -- NULL = in the player pool, not yet drafted onto a team.
+  team_id UUID REFERENCES public.vo_teams(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  is_captain BOOLEAN NOT NULL DEFAULT false,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_vo_players_team ON public.vo_players(team_id);
+
+-- ----------------------------------------------------------------------------
+-- Event config: games, points earners, draft templates
+-- ----------------------------------------------------------------------------
+-- Text ids (e.g. 'lol', 'block2') so config reads plainly in the ledger and
+-- the audit log.
+CREATE TABLE IF NOT EXISTS public.vo_games (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('block1', 'block2', 'duel', 'finals')),
+  players_per_side INT,
+  install TEXT NOT NULL DEFAULT 'browser'
+    CHECK (install IN ('browser', 'discord', 'install', 'switch')),
+  win_condition TEXT,
+  -- false = removed from the pool: gone from future drafts, still shown in
+  -- drafts that already used it.
+  active BOOLEAN NOT NULL DEFAULT true,
+  sort_order INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS public.vo_earners (
+  key TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  points INT NOT NULL,
+  block TEXT NOT NULL CHECK (block IN ('block1', 'block2', 'block3', 'conduct')),
+  -- How often it can be earned, for display: 'match', 'show', 'day', or NULL.
+  per TEXT,
+  active BOOLEAN NOT NULL DEFAULT true,
+  sort_order INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS public.vo_draft_templates (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  -- Which vo_games.category the draft draws from.
+  game_category TEXT NOT NULL CHECK (game_category IN ('block1', 'block2', 'duel', 'finals')),
+  -- The step list, e.g. [{"type":"ban","actor":"high"}, …]. See
+  -- src/lib/vo/types.ts (TemplateStep) for the shape.
+  steps JSONB NOT NULL,
+  -- Template switches, e.g. {"captainCanSpin": true}.
+  options JSONB NOT NULL DEFAULT '{}'::jsonb
+);
+
+-- ----------------------------------------------------------------------------
+-- Matches and drafts
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_matches (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  block TEXT NOT NULL CHECK (block IN ('block1', 'block2', 'duel', 'finals')),
+  round INT NOT NULL DEFAULT 1,
+  team_a_id UUID REFERENCES public.vo_teams(id) ON DELETE SET NULL,
+  team_b_id UUID REFERENCES public.vo_teams(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'scheduled'
+    CHECK (status IN ('scheduled', 'drafting', 'ready', 'live', 'final', 'cancelled')),
+  score_a INT,
+  score_b INT,
+  winner_team_id UUID REFERENCES public.vo_teams(id) ON DELETE SET NULL,
+  -- Anything else the result carries (per-game winners, stat awards, notes).
+  result JSONB NOT NULL DEFAULT '{}'::jsonb,
+  scheduled_at TIMESTAMPTZ,
+  -- Admin confirmation for generated matches (the Block 2 draw).
+  confirmed BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_vo_matches_block ON public.vo_matches(block, round);
+
+CREATE TABLE IF NOT EXISTS public.vo_drafts (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  match_id UUID NOT NULL REFERENCES public.vo_matches(id) ON DELETE CASCADE,
+  template_id TEXT NOT NULL REFERENCES public.vo_draft_templates(id),
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'in_progress', 'paused', 'locked')),
+  -- Snapshotted from the template when the draft is created, then filled in as
+  -- the draft runs. See src/lib/vo/types.ts (DraftStep).
+  steps JSONB NOT NULL DEFAULT '[]'::jsonb,
+  current_step_index INT NOT NULL DEFAULT 0,
+  -- The seeds as they stood when the draft started. Fixed for the whole draft.
+  high_seed_team_id UUID REFERENCES public.vo_teams(id) ON DELETE SET NULL,
+  low_seed_team_id UUID REFERENCES public.vo_teams(id) ON DELETE SET NULL,
+  -- Duel lineup flow (phase 4).
+  lineups_revealed_at TIMESTAMPTZ,
+  swap_window_open BOOLEAN NOT NULL DEFAULT false,
+  lineups_locked_at TIMESTAMPTZ,
+  -- Bumped on every write. A write that names an older version is rejected,
+  -- which is what stops a double-click or a stale tab from acting twice.
+  version INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_vo_drafts_match ON public.vo_drafts(match_id);
+
+-- Hidden submissions for simultaneous steps (Block 1's "agree"). The result is
+-- copied onto the public draft step once both teams are in.
+CREATE TABLE IF NOT EXISTS public.vo_draft_secrets (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  draft_id UUID NOT NULL REFERENCES public.vo_drafts(id) ON DELETE CASCADE,
+  step_index INT NOT NULL,
+  team_id UUID NOT NULL REFERENCES public.vo_teams(id) ON DELETE CASCADE,
+  game_id TEXT NOT NULL REFERENCES public.vo_games(id),
+  submitted_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (draft_id, step_index, team_id)
+);
+
+-- ----------------------------------------------------------------------------
+-- Duel lineups and swap tokens
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_lineups (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  draft_id UUID NOT NULL REFERENCES public.vo_drafts(id) ON DELETE CASCADE,
+  team_id UUID NOT NULL REFERENCES public.vo_teams(id) ON DELETE CASCADE,
+  -- { "<game id>": "<player id>", … }
+  assignments JSONB NOT NULL DEFAULT '{}'::jsonb,
+  submitted_at TIMESTAMPTZ,
+  revealed BOOLEAN NOT NULL DEFAULT false,
+  UNIQUE (draft_id, team_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.vo_swap_tokens (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  draft_id UUID NOT NULL REFERENCES public.vo_drafts(id) ON DELETE CASCADE,
+  team_id UUID NOT NULL REFERENCES public.vo_teams(id) ON DELETE CASCADE,
+  used BOOLEAN NOT NULL DEFAULT false,
+  used_at TIMESTAMPTZ,
+  -- Which two games traded players, once used.
+  detail JSONB,
+  UNIQUE (draft_id, team_id)
+);
+
+-- ----------------------------------------------------------------------------
+-- The points ledger
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_points (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  team_id UUID NOT NULL REFERENCES public.vo_teams(id) ON DELETE CASCADE,
+  amount INT NOT NULL,
+  earner_key TEXT REFERENCES public.vo_earners(key) ON DELETE SET NULL,
+  block TEXT NOT NULL CHECK (block IN ('block1', 'block2', 'block3', 'conduct')),
+  match_id UUID REFERENCES public.vo_matches(id) ON DELETE SET NULL,
+  note TEXT,
+  created_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  -- Voided entries stay in the ledger and stop counting.
+  voided BOOLEAN NOT NULL DEFAULT false,
+  voided_at TIMESTAMPTZ,
+  voided_by UUID REFERENCES public.users(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vo_points_team ON public.vo_points(team_id);
+
+-- ----------------------------------------------------------------------------
+-- Spins
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_spins (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  purpose TEXT NOT NULL CHECK (purpose IN ('draft_step', 'duel_draw', 'adhoc')),
+  -- [{ "id": "...", "label": "...", "color": "#..." }, …] in wheel order.
+  options JSONB NOT NULL,
+  -- Chosen by the server (crypto-secure) before the row is written.
+  result_index INT NOT NULL,
+  nonce TEXT NOT NULL,
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  duration_ms INT NOT NULL DEFAULT 5000,
+  triggered_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  draft_id UUID REFERENCES public.vo_drafts(id) ON DELETE CASCADE,
+  step_index INT,
+  -- 'replaced' by a re-spin, 'overridden' by a manual pick, 'cleared' by undo.
+  status TEXT NOT NULL DEFAULT 'active'
+    CHECK (status IN ('active', 'replaced', 'overridden', 'cleared')),
+  replaced_by UUID REFERENCES public.vo_spins(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_vo_spins_started ON public.vo_spins(started_at DESC);
+
+-- ----------------------------------------------------------------------------
+-- Finals Day bracket
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_bracket_nodes (
+  -- Stable ids like 'opening-1', 'winners-2', 'losers', 'grand'.
+  id TEXT PRIMARY KEY,
+  round TEXT NOT NULL CHECK (round IN ('opening', 'winners', 'losers', 'grand')),
+  slot INT NOT NULL DEFAULT 1,
+  game_id TEXT REFERENCES public.vo_games(id) ON DELETE SET NULL,
+  -- Two teams for a head-to-head node; four for the losers bracket, three for
+  -- the grand final.
+  team_ids UUID[] NOT NULL DEFAULT '{}',
+  winner_team_id UUID REFERENCES public.vo_teams(id) ON DELETE SET NULL,
+  winner_goes_to TEXT,
+  loser_goes_to TEXT,
+  -- Times per run, scores, eliminations.
+  data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ----------------------------------------------------------------------------
+-- Event switches (single row)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_settings (
+  id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  -- The panic switch: every captain action is refused while this is on.
+  captains_frozen BOOLEAN NOT NULL DEFAULT false,
+  freeze_reason TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_by UUID REFERENCES public.users(id) ON DELETE SET NULL
+);
+INSERT INTO public.vo_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
+-- ----------------------------------------------------------------------------
+-- Audit log
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_audit (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  -- Everything one server action wrote shares a request id, so an action that
+  -- touched several rows reads as one entry.
+  request_id UUID,
+  actor_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
+  -- Snapshots, so the trail stays readable if the account is removed.
+  actor_name TEXT,
+  actor_role TEXT,
+  action TEXT NOT NULL,
+  table_name TEXT NOT NULL,
+  row_id TEXT,
+  op TEXT NOT NULL CHECK (op IN ('INSERT', 'UPDATE', 'DELETE')),
+  before JSONB,
+  after JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_vo_audit_created ON public.vo_audit(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vo_audit_request ON public.vo_audit(request_id);
+
+CREATE OR REPLACE FUNCTION public.vo_audit_row()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_headers JSON := NULLIF(current_setting('request.headers', true), '')::json;
+  v_actor   UUID;
+  v_action  TEXT;
+  v_request UUID;
+  v_before  JSONB;
+  v_after   JSONB;
+  v_name    TEXT;
+  v_role    TEXT;
+BEGIN
+  IF TG_OP <> 'INSERT' THEN v_before := to_jsonb(OLD); END IF;
+  IF TG_OP <> 'DELETE' THEN v_after := to_jsonb(NEW); END IF;
+
+  -- An UPDATE that changed nothing isn't worth a line in the log.
+  IF TG_OP = 'UPDATE' AND v_before = v_after THEN
+    RETURN NEW;
+  END IF;
+
+  IF v_headers IS NOT NULL THEN
+    v_actor   := NULLIF(v_headers->>'x-vo-actor', '')::uuid;
+    v_action  := NULLIF(v_headers->>'x-vo-action', '');
+    v_request := NULLIF(v_headers->>'x-vo-request', '')::uuid;
+  END IF;
+
+  IF v_actor IS NOT NULL THEN
+    SELECT display_name, role INTO v_name, v_role FROM public.users WHERE id = v_actor;
+  END IF;
+
+  INSERT INTO public.vo_audit
+    (request_id, actor_id, actor_name, actor_role, action, table_name, row_id, op, before, after)
+  VALUES (
+    v_request, v_actor, v_name, v_role,
+    COALESCE(v_action, lower(TG_OP) || ' ' || TG_TABLE_NAME),
+    TG_TABLE_NAME,
+    COALESCE(v_after->>'id', v_before->>'id', v_after->>'key', v_before->>'key'),
+    TG_OP, v_before, v_after
+  );
+
+  RETURN COALESCE(NEW, OLD);
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- Triggers, RLS and Realtime for every table
+-- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'vo_teams', 'vo_players', 'vo_games', 'vo_earners', 'vo_draft_templates',
+    'vo_matches', 'vo_drafts', 'vo_draft_secrets', 'vo_lineups', 'vo_swap_tokens',
+    'vo_points', 'vo_spins', 'vo_bracket_nodes', 'vo_settings'
+  ] LOOP
+    EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.%I', t || '_audit', t);
+    EXECUTE format(
+      'CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON public.%I
+         FOR EACH ROW EXECUTE FUNCTION public.vo_audit_row()',
+      t || '_audit', t
+    );
+  END LOOP;
+
+  FOREACH t IN ARRAY ARRAY[
+    'vo_teams', 'vo_players', 'vo_games', 'vo_earners', 'vo_draft_templates',
+    'vo_matches', 'vo_drafts', 'vo_draft_secrets', 'vo_lineups', 'vo_swap_tokens',
+    'vo_points', 'vo_spins', 'vo_bracket_nodes', 'vo_settings', 'vo_audit'
+  ] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', t || '_read', t);
+    BEGIN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', t);
+    EXCEPTION WHEN duplicate_object THEN NULL;
+    END;
+  END LOOP;
+END $$;
+
+-- Public read for everything except the three hidden tables.
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'vo_teams', 'vo_players', 'vo_games', 'vo_earners', 'vo_draft_templates',
+    'vo_matches', 'vo_drafts', 'vo_swap_tokens', 'vo_points', 'vo_spins',
+    'vo_bracket_nodes', 'vo_settings'
+  ] LOOP
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT USING (true)', t || '_read', t);
+  END LOOP;
+END $$;
+
+-- A lineup: its own team's captain and admins, and everyone once revealed.
+CREATE POLICY vo_lineups_read ON public.vo_lineups FOR SELECT USING (
+  revealed
+  OR public.vo_is_admin()
+  OR EXISTS (
+    SELECT 1 FROM public.vo_teams t
+    WHERE t.id = vo_lineups.team_id AND t.captain_user_id = auth.uid()
+  )
+);
+
+-- A hidden choice: its own team's captain and admins.
+CREATE POLICY vo_draft_secrets_read ON public.vo_draft_secrets FOR SELECT USING (
+  public.vo_is_admin()
+  OR EXISTS (
+    SELECT 1 FROM public.vo_teams t
+    WHERE t.id = vo_draft_secrets.team_id AND t.captain_user_id = auth.uid()
+  )
+);
+
+CREATE POLICY vo_audit_read ON public.vo_audit FOR SELECT USING (public.vo_is_admin());
+
+COMMIT;

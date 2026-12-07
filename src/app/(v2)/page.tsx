@@ -4,6 +4,7 @@ import { DateSlots } from "@/components/v2/date-slots";
 import { PixelIcon, type PixelSpriteName } from "@/components/v2/pixel-icons";
 import { ArcadeBackdrop } from "@/components/v2/arcade-backdrop";
 import { BootScreen } from "@/components/v2/boot-screen";
+import { PUBLIC_PAGES } from "@/lib/vo/nav";
 
 // ============================================
 // The front door for the next event
@@ -29,10 +30,8 @@ import { BootScreen } from "@/components/v2/boot-screen";
 // cursor waiting in the first cell; the cells stayed and the cursor went the
 // day the date was set, which is the only edit that needed making.
 //
-// The other half of the page is the archive, which the arcade reframes as a
-// stage select. The 2026 site is finished, but it's finished in the sense that a
-// season is, and the standings, teams, rules and results are all still live at
-// their original URLs. The menu below is the way back into it.
+// The other half of the page is the stage select: the menu of the event's own
+// pages. It grows as the pages do (see lib/vo/nav.ts).
 
 /**
  * The opening ceremony: Sunday 3 January 2027.
@@ -54,8 +53,7 @@ const OPENING = {
  * The attract line, in order, looping.
  *
  * Four things the page knows, in the order somebody arriving wants them: the
- * date, what the Virtualympics is, what it's like, and where everything from
- * last time still lives. A cabinet's attract text is instructional — no teasing and
+ * date, what the Virtualympics is, what it's like, and how big it is. A cabinet's attract text is instructional — no teasing and
  * no jokes, and now that there's a date the page leads with it rather than
  * with the fact that it exists.
  *
@@ -70,26 +68,14 @@ const ATTRACT = [
   "NEXT EVENT 3 JAN 2027",
   "A CASUALYMPICS SPINOFF",
   "THIS ONE IS GAMING THEMED",
-  "2026 SITE IS STILL LIVE",
+  "SIX TEAMS THIRTY PLAYERS",
 ];
 
-/**
- * The 2026 site, page by page — the stage select. Everything here is still live
- * at its own URL; the sprites are the arcade's own, since lucide's line icons
- * read as a different decade next to a bitmap face.
- */
-const ARCHIVE_LINKS: { href: string; label: string; sprite: PixelSpriteName }[] =
-  [
-    { href: "/leaderboard", label: "Leaderboard", sprite: "trophy" },
-    { href: "/teams", label: "Teams", sprite: "users" },
-    { href: "/rules", label: "Rules", sprite: "book" },
-    { href: "/format", label: "Format", sprite: "info" },
-    { href: "/schedule", label: "Schedule", sprite: "clock" },
-    { href: "/venue", label: "Venue", sprite: "pin" },
-    { href: "/photos", label: "Photos", sprite: "camera" },
-    { href: "/tug-of-war", label: "Tug of War", sprite: "swords" },
-    { href: "/dodgeball", label: "Dodgeball", sprite: "ball" },
-  ];
+/** The stage select: the event's pages, with a sprite each. */
+const STAGE_SPRITES: Record<string, PixelSpriteName> = {
+  "/teams": "users",
+  "/captain": "gamepad",
+};
 
 export default function NextHomePage() {
   return (
@@ -106,7 +92,7 @@ export default function NextHomePage() {
 
           It is the whole viewport, less the header sitting above it — a cabinet
           is a screen you stand in front of, not a banner you scroll past, and
-          the archive below is something you go looking for rather than
+          the stage select below is something you go looking for rather than
           something that shares the first screenful with the marquee. `svh`
           rather than `vh` so a phone's disappearing browser chrome doesn't
           leave the hero an address bar taller than the window. */}
@@ -231,7 +217,7 @@ export default function NextHomePage() {
               two boards and a paragraph not saying. */}
           <AttractLine
             lines={ATTRACT}
-            label="The Virtualympics, a Casualympics spin-off event, is on Sunday 3 January 2027. It is gaming themed, and the 2026 site is still live."
+            label="The Virtualympics, a Casualympics spin-off event, is on Sunday 3 January 2027. It is gaming themed, with six teams and thirty players."
             className="mt-12 text-[10px] sm:text-base"
           />
 
@@ -263,15 +249,12 @@ export default function NextHomePage() {
         </div>
       </section>
 
-      {/* Stage select — the way back into the 2026 site.
+      {/* Stage select — the event's own pages.
 
-          Deliberately the quiet half of the page. It is a menu of somewhere
-          you have already been, so it sits in a much narrower column than the
-          hero (48rem against the screen's 80rem), a step down in every type
-          size, and in hairline rather than accent. Now that the cabinet takes
-          the whole viewport this is below the fold outright, which is the same
-          decision made twice: somebody who came here for the next event should
-          meet the cabinet first and go looking for this. */}
+          The quiet half of the page: a narrower column than the hero, a step
+          down in every type size, and a hairline frame rather than an accent
+          one, because the lit thing on this page is the marquee. With the
+          cabinet taking the whole viewport it sits below the fold outright. */}
       <section className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <h2 className="font-pixel mb-5 flex items-center gap-2.5 text-[9px] leading-none text-dust sm:text-[11px]">
           <span className="text-signal-deep" aria-hidden>
@@ -280,73 +263,46 @@ export default function NextHomePage() {
           SELECT STAGE
         </h2>
 
-        {/* `pixel-box` draws its frame in box-shadow, which takes no layout —
-            hence the 4px margin, so the notched border has somewhere to land.
-            It frames in hairline, which is the whole point here: an accent
-            frame made this the lit thing on the page, and the lit thing on the
-            page is the marquee. */}
         <div className="pixel-box m-1 bg-panel">
-          <div className="flex flex-col gap-4 border-b-4 border-hairline p-4 sm:flex-row sm:items-center sm:p-5">
-            <div className="min-w-0 flex-1">
-              <p className="font-pixel mb-3 flex items-center gap-2 text-[7px] leading-none text-dust sm:text-[9px]">
-                <span
-                  className="inline-block h-1.5 w-1.5 bg-signal-deep"
-                  aria-hidden
-                />
-                STAGE CLEARED &mdash; STILL LIVE
-              </p>
-              <h3 className="font-pixel text-[10px] leading-[1.6] text-bone sm:text-xs">
-                CASUALYMPICS 2026
-              </h3>
-              <p className="mt-2.5 text-[11px] leading-relaxed text-dust/80 sm:text-xs">
-                Still live at its original URLs — leaderboard, teams, rules,
-                schedule and venue.
-              </p>
-            </div>
-            {/* Outlined rather than filled. A solid accent button here was
-                pulling the eye past the hero to the archive, which is exactly
-                backwards; this is the same quiet control as the one in the
-                header, and it goes solid on hover like the menu rows below. */}
-            <Link
-              href="/2026"
-              className="pixel-press pixel-drop font-pixel inline-flex shrink-0 items-center justify-center gap-2 bg-void px-4 py-3 text-[9px] leading-none text-signal ring-2 ring-signal ring-inset hover:bg-signal hover:text-void"
-            >
-              CONTINUE
-              <span aria-hidden>&gt;</span>
-            </Link>
+          <div className="border-b-4 border-hairline p-4 sm:p-5">
+            <p className="font-pixel mb-3 flex items-center gap-2 text-[7px] leading-none text-dust sm:text-[9px]">
+              <span className="inline-block h-1.5 w-1.5 bg-signal" aria-hidden />
+              3&ndash;9 JAN 2027
+            </p>
+            <h3 className="font-pixel text-[10px] leading-[1.6] text-bone sm:text-xs">
+              THE VIRTUALYMPICS
+            </h3>
+            <p className="mt-2.5 text-[11px] leading-relaxed text-dust/80 sm:text-xs">
+              Six teams of five. Main games, squad games, Duel Night and a
+              double-elimination Finals Day, with every pick, ban and point
+              live on this site.
+            </p>
           </div>
 
-          {/* The menu itself. Hover inverts the row the way a cabinet's
-              highlight bar does, and the `>` is the cursor sitting next to
-              whichever entry you're on.
-
-              A bitmap face is exactly one em per character, so the longest
-              label here costs a knowable 11em and the two-column layout has to
-              be sized against it rather than guessed at: at a 320px viewport a
-              column is ~142px, which leaves the label 8px per character and not
-              a pixel more. Hence the smaller mobile step — and the cursor
-              dropping out below `sm`, where it was spending its 16px on a hover
-              state that a touch screen never enters anyway. */}
+          {/* Hover inverts the row the way a cabinet's highlight bar does,
+              and the `>` is the cursor next to whichever entry you're on. */}
           <div className="grid grid-cols-2 gap-1 bg-hairline sm:grid-cols-3">
-            {ARCHIVE_LINKS.map(({ href, label, sprite }) => (
-              <Link
-                key={href}
-                href={href}
-                className="group font-pixel flex items-center gap-2.5 bg-panel px-2.5 py-3.5 text-[8px] leading-[1.5] text-dust hover:bg-signal hover:text-void sm:gap-2.5 sm:px-3 sm:py-3 sm:text-[9px]"
-              >
-                <span
-                  className="hidden w-1.5 shrink-0 text-signal opacity-0 group-hover:text-void group-hover:opacity-100 sm:inline-block"
-                  aria-hidden
+            {[...PUBLIC_PAGES, { href: "/captain", label: "CAPTAINS" }].map(
+              ({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="group font-pixel flex items-center gap-2.5 bg-panel px-2.5 py-3.5 text-[8px] leading-[1.5] text-dust hover:bg-signal hover:text-void sm:gap-2.5 sm:px-3 sm:py-3 sm:text-[9px]"
                 >
-                  &gt;
-                </span>
-                <PixelIcon
-                  name={sprite}
-                  className="h-3 w-3 shrink-0 text-dust/70 group-hover:text-void sm:h-3.5 sm:w-3.5"
-                />
-                <span className="min-w-0 break-words uppercase">{label}</span>
-              </Link>
-            ))}
+                  <span
+                    className="hidden w-1.5 shrink-0 text-signal opacity-0 group-hover:text-void group-hover:opacity-100 sm:inline-block"
+                    aria-hidden
+                  >
+                    &gt;
+                  </span>
+                  <PixelIcon
+                    name={STAGE_SPRITES[href] ?? "info"}
+                    className="h-3 w-3 shrink-0 text-dust/70 group-hover:text-void sm:h-3.5 sm:w-3.5"
+                  />
+                  <span className="min-w-0 break-words uppercase">{label}</span>
+                </Link>
+              )
+            )}
           </div>
         </div>
       </section>

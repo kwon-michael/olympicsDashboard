@@ -4,6 +4,31 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — The Virtualympics, phase 1: foundation
+
+### The 2026 site is retired
+- Every 2026 page is gone: the 2026 home, leaderboard, teams, rules, format, schedule, venue, photos, Tug of War, Dodgeball, the captain dashboard and every 2026 admin tool, along with the components, scoring modules and scripts only they used. They're in git history and on `main` up to v2
+- **The 2026 tables are untouched.** Nothing was dropped or migrated; the data is still in the database
+- The sign-in flow stays and moves onto the Virtualympics chrome. Admins now land on `/admin` and captains on `/captain`. Volunteer accounts no longer sign in, and the signup form no longer creates them
+- Sign-out now lands on `/`, built from the request's own origin. The POST handler used to redirect to the Supabase URL
+
+### One shared event state, live on every screen
+- **New schema: `supabase/virtualympics.sql`.** It holds every table the event needs, all prefixed `vo_` and independent of the 2026 tables. Run it once in the Supabase SQL editor; it's safe to re-run
+- **The browser can read but never write.** The `vo_*` tables have no write policies; every change is a server action that checks who you are and the rules, then writes with the service role
+- **Hidden means hidden at the database.** Lineups (until Reveal), Block 1's simultaneous choices and the audit log are restricted by row-level security, so neither the API nor Realtime hands them to anyone else
+- **Every write is audited in the same transaction.** A trigger on each table records the full before and after of every row, tagged with who did it and what they were doing. All admins can read the log
+- **`useLive`** is how every screen reads state: a React Query result that refetches whenever one of its tables changes on anyone's screen, and resyncs after a dropped connection or when a backgrounded tab comes back
+- The default event config (games, points earners, draft templates, placeholder teams) lives in `src/lib/vo/defaults.ts`. An admin loads it with **LOAD DEFAULTS**, which only ever inserts what's missing
+- Duel Night pays **+3 per duel won** and nothing for a loss; captains can spin for Block 2 game 3
+
+### Pages
+- **`/teams`**: the six teams, pools, seeds and rosters, live
+- **`/admin`**: the control panel's setup tab. Event config counts and LOAD DEFAULTS, the panic switch that freezes every captain action, and the teams editor (names, colours, pools, seeds and seed locks, banners, linking each team's captain account, players and the unassigned pool). Changing a locked seed asks first
+- **`/captain`**: the captain's own screen, phone-first. Their team and roster, plus a banner when captain actions are frozen
+- The header's **2026 SITE** link is now the site's menu, and the front door's stage select lists the event's pages instead of the archive
+
+---
+
 ## v1.3 — The next one
 
 ### A new front door, on the opposite palette

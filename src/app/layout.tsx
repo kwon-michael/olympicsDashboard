@@ -7,24 +7,22 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/components/providers/query-provider";
-import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { NavigationProgress } from "@/components/layout/navigation-progress";
 
 // ============================================
 // Root layout — the document, and nothing else
 // ============================================
-// Two sites live in this app and they don't look anything alike:
+// The site is the Virtualympics. Its pages live in two route groups with a
+// layout each, so the chrome belongs to them rather than to the document:
 //
-//   (v1)  the 2026 Casualympics — the light site, its navy chrome, and every
-//         page that ran the event. Its URLs are unchanged; only its home page
-//         moved, to /2026.
-//   (v2)  the Virtualympics — the next event, a Casualympics spin-off, and the
-//         new front door at /, on the inverted palette (see globals.css).
+//   (v2)       the site itself — the front door, the public pages, the
+//              captain and admin screens, and the sign-in flow.
+//   (overlay)  the OBS browser sources: no chrome, transparent, 1920x1080.
 //
-// So the chrome belongs to each site's own layout, not here. This file owns the
-// things a *document* has exactly one of: the html/body element, the fonts, and
-// the providers (auth, realtime, query cache) that both sites share.
+// This file owns the things a *document* has exactly one of: the html/body
+// element, the fonts, and the providers (auth, query cache). Realtime is
+// per-page, through useLive (lib/vo/live.ts).
 
 const oswald = Oswald({
   variable: "--font-display",
@@ -61,10 +59,10 @@ const pressStart = Press_Start_2P({
 });
 
 export const metadata: Metadata = {
-  title: "Casualympics™",
+  title: "Virtualympics™",
   description:
-    "The single hub for organizing, tracking, and celebrating your community-run Casualympics™ event.",
-  keywords: ["casualympics", "community", "sports", "leaderboard"],
+    "The Virtualympics™ — six teams, thirty players, one week of games. Live standings, drafts and results.",
+  keywords: ["virtualympics", "casualympics", "gaming", "leaderboard"],
 };
 
 export default function RootLayout({
@@ -80,10 +78,8 @@ export default function RootLayout({
       >
         <QueryProvider>
           <AuthProvider>
-            <RealtimeProvider>
-              <NavigationProgress />
-              {children}
-            </RealtimeProvider>
+            <NavigationProgress />
+            {children}
           </AuthProvider>
         </QueryProvider>
       </body>

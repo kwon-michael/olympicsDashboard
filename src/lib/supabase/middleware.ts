@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { canSignIn, canViewAuditLog, canAccessAdminPath } from "@/lib/auth";
+import { canSignIn, canAccessAdminPath } from "@/lib/auth";
 import type { UserRole } from "@/lib/types";
 
 export async function updateSession(request: NextRequest) {
@@ -40,7 +40,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Protected routes that require authentication
-  const protectedPaths = ["/dashboard", "/admin", "/setup-profile", "/set-password", "/reset-password"];
+  const protectedPaths = ["/captain", "/admin", "/setup-profile", "/set-password", "/reset-password"];
   const isProtected = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path)
   );
@@ -72,12 +72,12 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Authenticated app areas require an admin (or volunteer) account. Everyone
-    // else can hold an account but can't sign in and use the app.
+    // The signed-in areas need an admin or captain account. Everyone else can
+    // hold an account but can't sign in and use them.
     const role = profile?.role as UserRole | undefined;
-    const adminPaths = ["/dashboard", "/admin"];
+    const signedInPaths = ["/captain", "/admin"];
     if (
-      adminPaths.some((path) => request.nextUrl.pathname.startsWith(path)) &&
+      signedInPaths.some((path) => request.nextUrl.pathname.startsWith(path)) &&
       !canSignIn(role)
     ) {
       const url = request.nextUrl.clone();
@@ -86,26 +86,15 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Volunteers may only reach a limited set of admin tools; bounce any other
-    // /admin path back to the admin landing page. Captains have no admin tools
-    // at all, so send them to their dashboard instead (redirecting them to
-    // /admin would loop, since they can't open it either).
+    // The control panel is admins only; a captain who wanders in is sent to
+    // their own page. This is navigation, not security: every admin action
+    // checks the role again on the server.
     if (
       request.nextUrl.pathname.startsWith("/admin") &&
-      !canAccessAdminPath(role, request.nextUrl.pathname)
+      !canAccessAdminPath(role)
     ) {
       const url = request.nextUrl.clone();
-      url.pathname = role === "captain" ? "/dashboard" : "/admin";
-      return NextResponse.redirect(url);
-    }
-
-    // Activity/audit logs are restricted to a single owner account.
-    if (
-      request.nextUrl.pathname.startsWith("/admin/audit") &&
-      !canViewAuditLog(user?.email)
-    ) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/admin";
+      url.pathname = "/captain";
       return NextResponse.redirect(url);
     }
   }

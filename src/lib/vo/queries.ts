@@ -7,7 +7,14 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/vo/live";
-import type { VoPlayer, VoSettings, VoTable, VoTeam } from "@/lib/vo/types";
+import type {
+  VoEarner,
+  VoPlayer,
+  VoPointsEntry,
+  VoSettings,
+  VoTable,
+  VoTeam,
+} from "@/lib/vo/types";
 
 export interface TeamWithPlayers extends VoTeam {
   players: VoPlayer[];
@@ -77,6 +84,45 @@ export const CONFIG_COUNTS = {
     return { games, earners, templates, teams };
   },
 };
+
+export interface LedgerData {
+  teams: VoTeam[];
+  /** Every entry, newest first, voided ones included. */
+  entries: VoPointsEntry[];
+  earners: VoEarner[];
+}
+
+/** The standings and the ledger behind them. Public, voided entries and all. */
+export const LEDGER = {
+  key: "ledger",
+  tables: ["vo_teams", "vo_points", "vo_earners"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<LedgerData> {
+    const [teams, entries, earners] = await Promise.all([
+      supabase.from("vo_teams").select("*").order("sort_order").then(rows<VoTeam[]>),
+      supabase
+        .from("vo_points")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .then(rows<VoPointsEntry[]>),
+      supabase.from("vo_earners").select("*").order("sort_order").then(rows<VoEarner[]>),
+    ]);
+    return { teams, entries, earners };
+  },
+};
+
+/** Display names for a set of account ids (who entered or voided points). */
+export async function fetchUserNames(
+  supabase: SupabaseClient,
+  ids: string[]
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const users = await supabase
+    .from("users")
+    .select("id, display_name")
+    .in("id", ids)
+    .then(rows<{ id: string; display_name: string }[]>);
+  return new Map(users.map((u) => [u.id, u.display_name]));
+}
 
 export interface CaptainAccount {
   id: string;

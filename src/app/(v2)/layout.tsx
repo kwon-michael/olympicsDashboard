@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PixelIcon } from "@/components/v2/pixel-icons";
-import { SiteNav } from "@/components/v2/site-nav";
+import { PublicNavStrip, SiteNav } from "@/components/v2/site-nav";
 
 // ============================================
 // The Virtualympics — the front door
@@ -50,6 +50,7 @@ export default function NextLayout({
 
           <SiteNav />
         </div>
+        <PublicNavStrip />
       </header>
 
       <main className="flex-1">{children}</main>

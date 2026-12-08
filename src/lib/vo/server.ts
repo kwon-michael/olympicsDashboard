@@ -69,6 +69,14 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
       return { ok: false, error: err.message, code: err.code };
     }
     console.error("[vo action]", err);
+    if (err instanceof DbError && isMissingSchema(err)) {
+      return {
+        ok: false,
+        error:
+          "The database is missing an update. Re-run supabase/virtualympics.sql in the Supabase SQL editor, then try again.",
+        code: "invalid",
+      };
+    }
     return {
       ok: false,
       error: "Something went wrong on the server. Try again, or ask an admin.",
@@ -176,8 +184,31 @@ function serviceClient(headers: Record<string, string>): SupabaseClient {
   });
 }
 
+/** A database error, kept with its code so runAction can recognise it. */
+export class DbError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * The database is behind the code: a column or table the app now uses hasn't
+ * been created yet, because the latest virtualympics.sql hasn't been run.
+ * 42703 / 42P01 are Postgres' undefined column / table; PGRST204 / PGRST205
+ * are PostgREST's "not in the schema cache" for the same two things.
+ */
+function isMissingSchema(err: DbError): boolean {
+  return ["42703", "42P01", "PGRST204", "PGRST205"].includes(err.code ?? "");
+}
+
 /** Throws the database error as a bug (not shown to users verbatim). */
-export function check<T>(res: { data: T; error: { message: string } | null }): T {
-  if (res.error) throw new Error(res.error.message);
+export function check<T>(res: {
+  data: T;
+  error: { message: string; code?: string } | null;
+}): T {
+  if (res.error) throw new DbError(res.error.message, res.error.code);
   return res.data;
 }

@@ -4,6 +4,29 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — The Virtualympics, phase 2: the leaderboard
+
+### Standings
+- **`/leaderboard`** shows every team's rank, colour, total and points per block (Block 1, Block 2, Block 3, Conduct), recomputed from the ledger the moment an entry is added, edited or voided, on every screen at once
+- **Ties are shown, not broken.** Level teams share a rank (1, 1, 3) and carry a T; tiebreakers stay the admin's call when seeds are locked
+- **Press a team to see its ledger**: every entry with when, why and how much. Voided entries stay visible, struck through, and don't count. On a phone the per-block split moves inside the ledger
+- There is no stored total anywhere: a team's score is the sum of its live entries, so it can't drift out of step
+
+### Points entry (`/admin/points`)
+- **Quick entry grid, one tab per block.** Earners down the side, teams across the top: tap a cell once for each time a team earned it, take one back with the minus, and SAVE ALL writes the whole batch as one action. Nothing is saved while you tap, taps carry across tabs, a running total shows per team and for the batch, and an optional note goes on every entry
+- **One-off entry** for anything else: add points to one team or several at once (the daily check-in, say), picking what they earned from the configured earners. The earner fills in the points and the block, so the number can't be mistyped; a quantity multiplies it (four players qualified = x4)
+- **Custom entries** cover anything the config doesn't, and must carry a note
+- A one-line preview says exactly what will be added before you press the button
+- **RESET ALL SCORES** voids every live entry so every team starts back at 0, after typing RESET to confirm. With a team or block filter on it becomes **VOID ALL SHOWN** and voids only what the filters cover. Nothing is deleted, and an UNDO restores exactly the entries that reset voided
+- **Undo a whole save in one press.** Every SAVE ALL (and every one-off award to several teams) is grouped in the ledger under one header with its entry count, total, teams and who saved it. **VOID SAVE** voids every entry from it at once and **RESTORE SAVE** brings them back; entries can still be voided one by one inside it. Needs the `batch_id` column: re-run `supabase/virtualympics.sql`
+- **The full ledger**, filterable by team and block, with **edit** (amount, block, note) and **void / restore** on every entry. Entries are never deleted, and every change is in the audit log
+
+### Navigation
+- STANDINGS joins the menu and the front door's stage select; POINTS joins the control panel
+- On a phone the public pages sit in a strip of their own under the header, so the account links (ADMIN / CAPTAIN / SIGN OUT) always fit
+
+---
+
 ## v2.1 — The Virtualympics, phase 1: foundation
 
 ### The 2026 site is retired

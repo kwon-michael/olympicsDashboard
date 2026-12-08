@@ -230,6 +230,12 @@ CREATE TABLE IF NOT EXISTS public.vo_points (
 );
 CREATE INDEX IF NOT EXISTS idx_vo_points_team ON public.vo_points(team_id);
 
+-- Every entry written by one save (a quick-entry batch, or one points award to
+-- several teams) shares a batch id, so the whole save can be voided or
+-- restored in one go. NULL for entries saved before this column existed.
+ALTER TABLE public.vo_points ADD COLUMN IF NOT EXISTS batch_id UUID;
+CREATE INDEX IF NOT EXISTS idx_vo_points_batch ON public.vo_points(batch_id);
+
 -- ----------------------------------------------------------------------------
 -- Spins
 -- ----------------------------------------------------------------------------

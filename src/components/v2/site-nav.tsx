@@ -9,6 +9,10 @@ import { PUBLIC_PAGES } from "@/lib/vo/nav";
 /**
  * The header's menu: the public pages, then the signed-in account's own page
  * (the control panel for an admin, the team page for a captain) or SIGN IN.
+ *
+ * On a phone there isn't room for all of it on one line, so the public pages
+ * drop to a strip of their own under the header (`PublicNavStrip`) and this
+ * keeps only the account links.
  */
 export function SiteNav() {
   const pathname = usePathname();
@@ -32,7 +36,7 @@ export function SiteNav() {
   return (
     <nav className="flex shrink-0 items-center gap-1 sm:gap-2" aria-label="Main">
       {PUBLIC_PAGES.map((p) => (
-        <Link key={p.href} href={p.href} className={linkClass(p.href)}>
+        <Link key={p.href} href={p.href} className={cn(linkClass(p.href), "hidden sm:inline-block")}>
           {p.label}
         </Link>
       ))}
@@ -60,6 +64,29 @@ export function SiteNav() {
           SIGN IN
         </Link>
       )}
+    </nav>
+  );
+}
+
+/** The public pages as a row of their own, under the header, on phones only. */
+export function PublicNavStrip() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Pages" className="flex gap-1 overflow-x-auto border-t-4 border-hairline px-3 py-2 sm:hidden">
+      {PUBLIC_PAGES.map((p) => (
+        <Link
+          key={p.href}
+          href={p.href}
+          className={cn(
+            "font-pixel shrink-0 px-3 py-2.5 text-[10px] leading-none",
+            pathname === p.href || pathname.startsWith(p.href + "/")
+              ? "bg-signal text-void"
+              : "text-dust hover:text-bone"
+          )}
+        >
+          {p.label}
+        </Link>
+      ))}
     </nav>
   );
 }

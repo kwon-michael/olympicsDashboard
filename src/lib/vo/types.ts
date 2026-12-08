@@ -201,6 +201,8 @@ export interface VoPointsEntry {
   voided: boolean;
   voided_at: string | null;
   voided_by: string | null;
+  /** Shared by every entry written in one save; NULL on older entries. */
+  batch_id: string | null;
 }
 
 // ---- Spins ----

@@ -73,6 +73,7 @@ const ATTRACT = [
 
 /** The stage select: the event's pages, with a sprite each. */
 const STAGE_SPRITES: Record<string, PixelSpriteName> = {
+  "/leaderboard": "trophy",
   "/teams": "users",
   "/captain": "gamepad",
 };
@@ -96,7 +97,7 @@ export default function NextHomePage() {
           something that shares the first screenful with the marquee. `svh`
           rather than `vh` so a phone's disappearing browser chrome doesn't
           leave the hero an address bar taller than the window. */}
-      <section className="crt-screen relative flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden border-b-4 border-hairline">
+      <section className="crt-screen relative flex min-h-[calc(100svh-7rem)] sm:min-h-[calc(100svh-4rem)] flex-col overflow-hidden border-b-4 border-hairline">
         {/* An 8px pixel grid instead of the old site's soft blobs — the same
             job the 56px hairline grid did, on the arcade's own scale, so it
             reads as a screen rather than a drawing. Decorative only. */}

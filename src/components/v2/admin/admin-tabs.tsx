@@ -5,20 +5,25 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 /** The control panel's sections. Each phase adds its own. */
-const TABS = [{ href: "/admin", label: "SETUP" }];
+const TABS = [
+  { href: "/admin", label: "SETUP" },
+  { href: "/admin/points", label: "POINTS" },
+];
 
 export function AdminTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Control panel" className="mb-8 flex flex-wrap gap-1 border-b-4 border-hairline pb-3">
-      <span className="font-pixel mr-3 self-center text-[8px] leading-none text-dust">CONTROL</span>
+    <nav aria-label="Control panel" className="mb-8 flex flex-wrap items-center gap-2 border-b-4 border-hairline pb-4">
+      <span className="font-pixel mr-2 text-[9px] leading-none text-dust">CONTROL PANEL</span>
       {TABS.map((t) => (
         <Link
           key={t.href}
           href={t.href}
           className={cn(
-            "font-pixel px-3 py-2 text-[8px] leading-none sm:text-[9px]",
-            pathname === t.href ? "bg-signal text-void" : "text-dust hover:text-bone"
+            "font-pixel px-4 py-3 text-[11px] leading-none ring-2 ring-inset sm:text-xs",
+            pathname === t.href
+              ? "bg-signal text-void ring-signal"
+              : "bg-void text-bone ring-hairline hover:ring-signal"
           )}
         >
           {t.label}

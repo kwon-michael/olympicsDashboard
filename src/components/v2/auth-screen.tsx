@@ -26,7 +26,7 @@ export function AuthScreen({
   wide?: boolean;
 }) {
   return (
-    <section className="flex min-h-[calc(100svh-4rem)] items-center justify-center px-4 py-12">
+    <section className="flex min-h-[calc(100svh-7rem)] sm:min-h-[calc(100svh-4rem)] items-center justify-center px-4 py-12">
       <div className={cn("w-full", wide ? "max-w-xl" : "max-w-lg")}>
         <div className="pixel-box m-1 bg-panel">
           <header className="border-b-4 border-hairline px-6 py-7 text-center sm:px-10">

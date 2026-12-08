@@ -6,5 +6,6 @@
  * A plain module (not a client component) so server components can read it.
  */
 export const PUBLIC_PAGES: { href: string; label: string }[] = [
+  { href: "/leaderboard", label: "STANDINGS" },
   { href: "/teams", label: "TEAMS" },
 ];

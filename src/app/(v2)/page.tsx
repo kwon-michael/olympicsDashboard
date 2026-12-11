@@ -76,6 +76,7 @@ const STAGE_SPRITES: Record<string, PixelSpriteName> = {
   "/leaderboard": "trophy",
   "/matches": "swords",
   "/duels": "burst",
+  "/bracket": "ship",
   "/teams": "users",
   "/captain": "gamepad",
 };

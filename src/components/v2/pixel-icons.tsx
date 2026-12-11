@@ -61,6 +61,17 @@ export const PIXEL_SPRITES = {
     "..####..",
     ".######.",
   ],
+  /** Finals podium. Three points, a band. */
+  crown: [
+    "#..##..#",
+    "#..##..#",
+    "##.##.##",
+    "########",
+    "########",
+    "#.#..#.#",
+    "########",
+    "........",
+  ],
   /** Teams. Two figures, shoulder to shoulder. */
   users: [
     "........",

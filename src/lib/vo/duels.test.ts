@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { block2Matches, checkLineup, checkPairs, checkSwap, drawState, swapGames, type Pair } from "./duels";
+import { block2Matches, checkLineup, checkPairs, drawState, type Pair } from "./duels";
 import type { VoTeam } from "./types";
 
 const team = (id: string, pool: "A" | "B" | null, sort: number): VoTeam =>
@@ -79,21 +79,4 @@ describe("lineups", () => {
     expect(checkLineup(games, players.slice(0, 4), full)).toMatch(/needs 5/);
   });
 
-  it("a swap trades two players' games", () => {
-    const swapped = swapGames(full, "chess", "osu");
-    expect(swapped.chess).toBe("p4");
-    expect(swapped.osu).toBe("p1");
-    expect(checkLineup(games, players, swapped)).toBeNull();
-  });
-
-  it("the swap token: once, higher seed only, only while the window is open", () => {
-    const ok = { revealed: true, windowOpen: true, locked: false, isHighSeed: true, tokenUsed: false };
-    expect(checkSwap(ok, games, "chess", "osu")).toBeNull();
-    expect(checkSwap({ ...ok, tokenUsed: true }, games, "chess", "osu")).toMatch(/already/);
-    expect(checkSwap({ ...ok, isHighSeed: false }, games, "chess", "osu")).toMatch(/higher seed/);
-    expect(checkSwap({ ...ok, windowOpen: false }, games, "chess", "osu")).toMatch(/window/);
-    expect(checkSwap({ ...ok, revealed: false }, games, "chess", "osu")).toMatch(/revealed/);
-    expect(checkSwap({ ...ok, locked: true }, games, "chess", "osu")).toMatch(/locked/);
-    expect(checkSwap(ok, games, "chess", "chess")).toMatch(/two different/);
-  });
 });

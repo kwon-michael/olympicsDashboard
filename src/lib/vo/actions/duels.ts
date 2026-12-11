@@ -4,8 +4,8 @@
 // Server actions — the duel flow
 // ============================================
 // Wednesday's draw (spun live, or set by hand), the Block 2 matches it
-// implies, and the duel lineups: blind until revealed, one swap for the
-// higher seed while the admin holds the window open, then locked.
+// implies, and the duel lineups: blind until the admin reveals them, which
+// also locks them.
 //
 // Lineups never leave the server in an action's answer: every action here
 // returns nothing about them. Screens read them through RLS (vo_lineups is
@@ -27,15 +27,13 @@ import {
   block2Matches,
   checkLineup,
   checkPairs,
-  checkSwap,
   drawState,
-  swapGames,
   type Assignments,
   type Pair,
 } from "@/lib/vo/duels";
 import { isComplete, playOrder } from "@/lib/vo/draft";
 import { SPIN_DURATION_MS, SPIN_LEAD_MS } from "@/lib/vo/spin";
-import type { VoDraft, VoLineup, VoMatch, VoPlayer, VoSwapToken, VoTeam } from "@/lib/vo/types";
+import type { VoDraft, VoLineup, VoMatch, VoPlayer, VoTeam } from "@/lib/vo/types";
 
 const now = () => new Date().toISOString();
 
@@ -253,7 +251,7 @@ async function lineupOf(draftId: string, teamId: string): Promise<VoLineup | nul
 
 /**
  * Save a team's lineup. Captains: their own, until the reveal. Admins: any,
- * any time (after a lock, once asked).
+ * any time (after the reveal, once asked).
  */
 export async function saveLineup(
   draftId: string,
@@ -266,10 +264,10 @@ export async function saveLineup(
     if (!d.teams.includes(teamId)) throw new ActionError("That team isn't in this duel.");
     const actor = await requireTeamActor(reader(), teamId);
     if (!actor.isAdmin && d.draft.lineups_revealed_at) {
-      throw new ActionError("The lineups have been revealed. Only the swap can change them now.", "conflict");
+      throw new ActionError("The lineups have been revealed and locked. Only an admin can change them now.", "conflict");
     }
-    if (d.draft.lineups_locked_at && !confirm) {
-      throw new ActionError("The lineups are locked. Change this one anyway?", "needs_confirm");
+    if (d.draft.lineups_revealed_at && !confirm) {
+      throw new ActionError("The lineups are revealed and locked. Change this one anyway?", "needs_confirm");
     }
     const clean: Assignments = {};
     for (const g of d.gameIds) if (assignments?.[g]) clean[g] = String(assignments[g]);
@@ -293,7 +291,7 @@ async function adminDuel(draftId: string): Promise<{ actor: Actor; d: DuelLoaded
   return { actor, d: await loadDuel(draftId) };
 }
 
-/** Show both lineups to everyone at once, and give the higher seed its swap. */
+/** Show both lineups to everyone at once, and lock them. */
 export async function revealLineups(draftId: string): Promise<ActionResult> {
   return runAction(async () => {
     const { actor, d } = await adminDuel(draftId);
@@ -301,113 +299,23 @@ export async function revealLineups(draftId: string): Promise<ActionResult> {
     const lineups = await Promise.all(d.teams.map((t) => lineupOf(draftId, t)));
     if (lineups.some((l) => !l?.submitted_at)) throw new ActionError("Both lineups need to be in before the reveal.");
 
-    const w = writer(actor, "Reveal duel lineups");
+    const w = writer(actor, "Reveal and lock duel lineups");
     check(await w.from("vo_lineups").update({ revealed: true }).eq("draft_id", draftId));
-    check(
-      await w
-        .from("vo_swap_tokens")
-        .upsert({ draft_id: draftId, team_id: d.draft.high_seed_team_id }, { onConflict: "draft_id,team_id", ignoreDuplicates: true })
-    );
-    check(await w.from("vo_drafts").update({ lineups_revealed_at: now(), updated_at: now() }).eq("id", draftId));
+    const at = now();
+    check(await w.from("vo_drafts").update({ lineups_revealed_at: at, lineups_locked_at: at, updated_at: at }).eq("id", draftId));
     return null;
   });
 }
 
-/** Take the reveal back: lineups hidden again, window shut. Asks first. */
+/** Undo a reveal: both lineups hidden and unlocked again. Asks first. */
 export async function hideLineups(draftId: string, confirm = false): Promise<ActionResult> {
   return runAction(async () => {
     const { actor, d } = await adminDuel(draftId);
     if (!d.draft.lineups_revealed_at) return null;
-    if (d.draft.lineups_locked_at) throw new ActionError("Unlock the lineups first.");
-    if (!confirm) throw new ActionError("Hide both lineups again? Anyone watching has already seen them.", "needs_confirm");
-    const w = writer(actor, "Hide duel lineups");
+    if (!confirm) throw new ActionError("Undo the reveal? Both lineups are hidden and unlocked again, but anyone watching has already seen them.", "needs_confirm");
+    const w = writer(actor, "Undo duel lineup reveal");
     check(await w.from("vo_lineups").update({ revealed: false }).eq("draft_id", draftId));
-    check(await w.from("vo_drafts").update({ lineups_revealed_at: null, swap_window_open: false, updated_at: now() }).eq("id", draftId));
-    return null;
-  });
-}
-
-export async function setSwapWindow(draftId: string, open: boolean): Promise<ActionResult> {
-  return runAction(async () => {
-    const { actor, d } = await adminDuel(draftId);
-    if (open && !d.draft.lineups_revealed_at) throw new ActionError("Reveal the lineups first.");
-    if (open && d.draft.lineups_locked_at) throw new ActionError("The lineups are locked.");
-    check(
-      await writer(actor, `${open ? "Open" : "Close"} swap window`)
-        .from("vo_drafts")
-        .update({ swap_window_open: open, updated_at: now() })
-        .eq("id", draftId)
-    );
-    return null;
-  });
-}
-
-/** The higher seed's one swap: the players on two games trade places. */
-export async function spendSwap(draftId: string, teamId: string, gameX: string, gameY: string): Promise<ActionResult> {
-  return runAction(async () => {
-    const d = await loadDuel(draftId);
-    const actor = await requireTeamActor(reader(), teamId);
-    const token = check(
-      await reader().from("vo_swap_tokens").select("*").eq("draft_id", draftId).eq("team_id", teamId).maybeSingle()
-    ) as VoSwapToken | null;
-    const problem = checkSwap(
-      {
-        revealed: !!d.draft.lineups_revealed_at,
-        windowOpen: d.draft.swap_window_open,
-        locked: !!d.draft.lineups_locked_at,
-        isHighSeed: teamId === d.draft.high_seed_team_id,
-        tokenUsed: !token || token.used,
-      },
-      d.gameIds,
-      gameX,
-      gameY
-    );
-    if (problem) throw new ActionError(problem, token?.used ? "conflict" : "invalid");
-    const lineup = await lineupOf(draftId, teamId);
-    if (!lineup) throw new ActionError("This team has no lineup.");
-
-    const w = writer(actor, "Use swap token");
-    // Spend the token first, and only if it's still unspent: a double tap
-    // gets one swap.
-    const spent = check(
-      await w
-        .from("vo_swap_tokens")
-        .update({ used: true, used_at: now(), detail: { games: [gameX, gameY], players: [lineup.assignments[gameX], lineup.assignments[gameY]] } })
-        .eq("id", token!.id)
-        .eq("used", false)
-        .select("id")
-    );
-    if (!spent?.length) throw new ActionError("The swap has already been used.", "conflict");
-    check(await w.from("vo_lineups").update({ assignments: swapGames(lineup.assignments, gameX, gameY) }).eq("id", lineup.id));
-    return null;
-  });
-}
-
-/** Give the swap back (admin), e.g. after a mistaken tap. The lineup is left as it is. */
-export async function restoreSwap(draftId: string): Promise<ActionResult> {
-  return runAction(async () => {
-    const { actor } = await adminDuel(draftId);
-    check(
-      await writer(actor, "Restore swap token")
-        .from("vo_swap_tokens")
-        .update({ used: false, used_at: null, detail: null })
-        .eq("draft_id", draftId)
-    );
-    return null;
-  });
-}
-
-export async function setLineupsLocked(draftId: string, locked: boolean, confirm = false): Promise<ActionResult> {
-  return runAction(async () => {
-    const { actor, d } = await adminDuel(draftId);
-    if (locked && !d.draft.lineups_revealed_at) throw new ActionError("Reveal the lineups first.");
-    if (!locked && !confirm) throw new ActionError("Unlock the lineups? They're showing as final.", "needs_confirm");
-    check(
-      await writer(actor, `${locked ? "Lock" : "Unlock"} duel lineups`)
-        .from("vo_drafts")
-        .update({ lineups_locked_at: locked ? now() : null, swap_window_open: false, updated_at: now() })
-        .eq("id", draftId)
-    );
+    check(await w.from("vo_drafts").update({ lineups_revealed_at: null, lineups_locked_at: null, updated_at: now() }).eq("id", draftId));
     return null;
   });
 }

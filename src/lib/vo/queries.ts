@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/vo/live";
 import type {
+  VoBracketNode,
   VoDraft,
   VoDraftSecret,
   VoDraftTemplate,
@@ -297,6 +298,29 @@ export const DUELS = {
       tokens,
       games,
     };
+  },
+};
+
+export interface BracketData {
+  nodes: VoBracketNode[];
+  teams: VoTeam[];
+  games: VoGame[];
+  /** For seeding from the standings. */
+  entries: Pick<VoPointsEntry, "team_id" | "amount" | "block" | "voided">[];
+}
+
+/** Finals Day: the bracket's stored nodes and what it needs to draw them. Public. */
+export const BRACKET = {
+  key: "bracket",
+  tables: ["vo_bracket_nodes", "vo_teams", "vo_games", "vo_points"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<BracketData> {
+    const [nodes, teams, games, entries] = await Promise.all([
+      supabase.from("vo_bracket_nodes").select("*").then(rows<VoBracketNode[]>),
+      supabase.from("vo_teams").select("*").order("sort_order").then(rows<VoTeam[]>),
+      supabase.from("vo_games").select("*").eq("category", "finals").order("sort_order").then(rows<VoGame[]>),
+      supabase.from("vo_points").select("team_id, amount, block, voided").eq("voided", false).then(rows<BracketData["entries"]>),
+    ]);
+    return { nodes, teams, games, entries };
   },
 };
 

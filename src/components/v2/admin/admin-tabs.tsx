@@ -10,6 +10,7 @@ const TABS = [
   { href: "/admin/points", label: "POINTS" },
   { href: "/admin/matches", label: "MATCHES" },
   { href: "/admin/duels", label: "DUELS" },
+  { href: "/admin/bracket", label: "BRACKET" },
   { href: "/admin/random-draw", label: "RANDOM DRAW" },
 ];
 

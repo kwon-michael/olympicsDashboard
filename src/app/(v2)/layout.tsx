@@ -37,7 +37,7 @@ export default function NextLayout({
     // be reached from a nested layout any other way.
     <div className="theme-next flex min-h-screen flex-col bg-void font-mono text-bone">
       <header className="sticky top-0 z-40 border-b-4 border-hairline bg-void/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/" className="group flex min-w-0 items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-signal transition-none group-hover:bg-signal-bright">
               <PixelIcon name="runner" className="h-5 w-5 text-void" />

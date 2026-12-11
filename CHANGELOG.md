@@ -4,6 +4,26 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — The Virtualympics, phase 5: Finals Day
+
+### Seeding (`/admin/bracket`)
+- **SEEDS** starts from the final standings (tied teams are flagged) or the bracket's current seeds. Move teams up and down, then **SEED BRACKET**. The seeds are fixed into the bracket and written onto the teams, locked. Re-seeding once results are in asks first and clears them
+
+### The bracket (`/bracket`, BRACKET in the menu)
+- **Opening (Group Krillion):** 3 v 6, 4 v 5; seeds 1 and 2 have a bye
+- **Winners Round (Smash & Kart):** 1 v the 4-5 winner, 2 v the 3-6 winner
+- **Losers Bracket (Pico Park):** the four losers, three timed runs. The slowest each run is out; the last team left goes through
+- **Grand Final (Jeopardy):** both Winners Round winners and the Losers Bracket survivor; highest score wins. A podium crowns first, second and third by score (level scores share a place)
+- **Drawn as a tree:** upper bracket above, lower bracket below, both joining into the Grand Final, with each match's result in a cell beside each team. Lines light up as results come in. It scrolls sideways on a phone; admins enter times and scores in boxes under it
+- **Entering results:** tap a team to make it the winner (tap again to clear), type each run's times in seconds, and the final's scores (negatives allowed). The bracket fills itself in from them
+- **Corrections re-route everything after them.** Changing an earlier result clears exactly the later results it invalidates, after asking. Ties for slowest or top score aren't decided: change a time or score to break them
+- No points are awarded on Finals Day
+
+### Header
+- The page links move to the strip under the header below desktop width, so the menu has room for every page
+
+---
+
 ## v2.1 — The Virtualympics, phase 4: the duel flow
 
 ### The draw (`/admin/duels`, `/duels`)

@@ -3,52 +3,59 @@
 // ============================================
 // /captain — a captain's own screen
 // ============================================
-// Phone-first. Shows the team this account captains and, from phase 3 on, the
-// one thing that team has to do next: a pick, a ban, a lineup. If the panic
-// switch is on it says so before anything else, because every action will be
-// refused until it's off.
+// Phone-first. Shows the team this account captains and what it has to do
+// next. Admins can open it too: it starts on the team they captain (if any),
+// and a picker lets them see any team's screen. Admins can act for any team
+// anyway, so the picker changes what they're looking at, not what they may do.
 
+import { useState } from "react";
 import { useAppStore } from "@/lib/store";
-import { useLive, rows } from "@/lib/vo/live";
-import { SETTINGS, type TeamWithPlayers } from "@/lib/vo/queries";
-import type { VoPlayer, VoTeam } from "@/lib/vo/types";
+import { useLive } from "@/lib/vo/live";
+import { SETTINGS, TEAMS } from "@/lib/vo/queries";
 import { LoadingBlock, Notice, PageHeading, Panel, TeamSwatch } from "@/components/v2/ui";
+import { CaptainMatches } from "@/components/v2/captain-matches";
+import { cn } from "@/lib/utils";
 
 export default function CaptainPage() {
   const user = useAppStore((s) => s.user);
-
-  const { data: team, isLoading } = useLive(
-    ["captain-team", user?.id ?? ""],
-    ["vo_teams", "vo_players"],
-    async (supabase): Promise<TeamWithPlayers | null> => {
-      const t = await supabase
-        .from("vo_teams")
-        .select("*")
-        .eq("captain_user_id", user!.id)
-        .maybeSingle()
-        .then(rows<VoTeam | null>);
-      if (!t) return null;
-      const players = await supabase
-        .from("vo_players")
-        .select("*")
-        .eq("team_id", t.id)
-        .order("sort_order")
-        .then(rows<VoPlayer[]>);
-      return { ...t, players };
-    },
-    { enabled: !!user }
-  );
+  const isAdmin = user?.role === "admin";
+  const { data, isLoading } = useLive(TEAMS.key, TEAMS.tables, TEAMS.fetch);
   const { data: settings } = useLive(SETTINGS.key, SETTINGS.tables, SETTINGS.fetch);
+  const [picked, setPicked] = useState<string | null>(null);
+
+  const teams = data?.teams ?? [];
+  const ownTeam = user ? teams.find((t) => t.captain_user_id === user.id) ?? null : null;
+  const team = isAdmin ? teams.find((t) => t.id === picked) ?? ownTeam ?? teams[0] ?? null : ownTeam;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-8 sm:px-6">
       <PageHeading kicker="CAPTAIN" title={team ? team.name.toUpperCase() : "YOUR TEAM"} />
 
+      {isAdmin && teams.length > 0 && (
+        <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Team">
+          {teams.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={team?.id === t.id}
+              onClick={() => setPicked(t.id)}
+              className={cn(
+                "font-pixel flex items-center gap-2 px-3 py-2.5 text-[9px] leading-none ring-2 ring-inset",
+                team?.id === t.id ? "bg-signal text-void ring-signal" : "text-bone ring-hairline hover:ring-signal"
+              )}
+            >
+              <TeamSwatch color={t.color} />
+              {t.name.toUpperCase()}
+              {t.id === ownTeam?.id && <span className="opacity-70">(YOU)</span>}
+            </button>
+          ))}
+        </div>
+      )}
+
       {settings?.captains_frozen && (
         <div className="mb-6">
           <Notice tone="warn">
-            Captain actions are paused{settings.freeze_reason ? `: ${settings.freeze_reason}` : "."} This
-            screen updates on its own when they&apos;re back on.
+            Captain actions are paused{settings.freeze_reason ? `: ${settings.freeze_reason}` : "."}
           </Notice>
         </div>
       )}
@@ -57,21 +64,13 @@ export default function CaptainPage() {
 
       {user && !isLoading && !team && (
         <Notice tone="info">
-          {user.role === "admin"
-            ? "Your account isn't linked to a team. You can act for any team from the control panel, or link yourself to one under SETUP to use this screen."
-            : "Your account isn't linked to a team yet. Ask an admin to link it in the control panel."}
+          {isAdmin ? "No teams yet. Load the defaults under SETUP." : "Your account isn't linked to a team yet. Ask an admin."}
         </Notice>
       )}
 
       {team && (
         <div className="space-y-4">
-          <Panel title="YOUR TURN?" edge={team.color}>
-            <p className="font-pixel text-[9px] leading-[1.8] text-dust">NOTHING TO DO RIGHT NOW</p>
-            <p className="mt-3 text-sm leading-relaxed text-dust">
-              When your team has a pick, a ban or a lineup to set, it shows up here
-              straight away. No need to refresh.
-            </p>
-          </Panel>
+          <CaptainMatches team={team} />
 
           <Panel
             title={

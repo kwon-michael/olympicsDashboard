@@ -74,6 +74,7 @@ const ATTRACT = [
 /** The stage select: the event's pages, with a sprite each. */
 const STAGE_SPRITES: Record<string, PixelSpriteName> = {
   "/leaderboard": "trophy",
+  "/matches": "swords",
   "/teams": "users",
   "/captain": "gamepad",
 };

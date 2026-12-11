@@ -142,7 +142,7 @@ export const DEFAULT_TEMPLATES: VoDraftTemplate[] = [
     game_category: "block2",
     steps: BLOCK2_STEPS,
     // Either captain may spin for game 3; it lands as the game to be played.
-    options: { captainCanSpin: true },
+    options: { captainCanSpin: true, lockIn: true },
   },
   {
     id: "duel",

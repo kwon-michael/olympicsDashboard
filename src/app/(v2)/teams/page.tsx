@@ -16,15 +16,13 @@ export default function TeamsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <PageHeading kicker="THE ROSTER" title="TEAMS">
-        Six teams of five. Pools are set after the opening night draft.
-      </PageHeading>
+      <PageHeading kicker="THE ROSTER" title="TEAMS" />
 
       {error && <Notice>Couldn&apos;t load the teams. Retrying when the connection comes back.</Notice>}
       {isLoading && <LoadingBlock />}
 
       {data && data.teams.length === 0 && (
-        <Notice tone="info">No teams yet. They appear here once an admin sets them up.</Notice>
+        <Notice tone="info">No teams yet.</Notice>
       )}
 
       {data && data.teams.length > 0 && (

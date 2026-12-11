@@ -8,10 +8,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/vo/live";
 import type {
+  VoDraft,
+  VoDraftSecret,
+  VoDraftTemplate,
   VoEarner,
+  VoGame,
+  VoMatch,
   VoPlayer,
   VoPointsEntry,
   VoSettings,
+  VoSpin,
   VoTable,
   VoTeam,
 } from "@/lib/vo/types";
@@ -141,4 +147,115 @@ export async function fetchCaptainAccounts(
     .in("role", ["captain", "admin"])
     .order("display_name")
     .then(rows<CaptainAccount[]>);
+}
+
+// ---- Matches and drafts ----
+
+export interface MatchesData {
+  matches: VoMatch[];
+  /** Each match's draft, by match id. */
+  drafts: Map<string, VoDraft>;
+  teams: VoTeam[];
+  games: VoGame[];
+}
+
+/** Every match, with its draft. Public. */
+export const MATCHES = {
+  key: "matches",
+  tables: ["vo_matches", "vo_drafts", "vo_teams", "vo_games"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<MatchesData> {
+    const [matches, drafts, teams, games] = await Promise.all([
+      supabase
+        .from("vo_matches")
+        .select("*")
+        .order("block")
+        .order("round")
+        .order("scheduled_at", { nullsFirst: false })
+        .order("created_at")
+        .then(rows<VoMatch[]>),
+      supabase.from("vo_drafts").select("*").then(rows<VoDraft[]>),
+      supabase.from("vo_teams").select("*").order("sort_order").then(rows<VoTeam[]>),
+      supabase.from("vo_games").select("*").order("sort_order").then(rows<VoGame[]>),
+    ]);
+    return { matches, drafts: new Map(drafts.map((d) => [d.match_id, d])), teams, games };
+  },
+};
+
+export interface DraftData {
+  draft: VoDraft;
+  match: VoMatch;
+  template: VoDraftTemplate;
+  teams: VoTeam[];
+  /** The draft's pool: every game of the template's category, active or not. */
+  pool: VoGame[];
+  /** The draft's spins, newest first. */
+  spins: VoSpin[];
+}
+
+/** One draft and everything its board shows. Public. */
+export const DRAFT = {
+  key: (id: string) => ["draft", id],
+  tables: ["vo_drafts", "vo_matches", "vo_draft_templates", "vo_teams", "vo_games", "vo_spins"] as VoTable[],
+  async fetch(supabase: SupabaseClient, id: string): Promise<DraftData | null> {
+    const draft = await supabase.from("vo_drafts").select("*").eq("id", id).maybeSingle().then(rows<VoDraft | null>);
+    if (!draft) return null;
+    const [match, template, teams, spins] = await Promise.all([
+      supabase.from("vo_matches").select("*").eq("id", draft.match_id).single().then(rows<VoMatch>),
+      supabase.from("vo_draft_templates").select("*").eq("id", draft.template_id).single().then(rows<VoDraftTemplate>),
+      supabase.from("vo_teams").select("*").order("sort_order").then(rows<VoTeam[]>),
+      supabase
+        .from("vo_spins")
+        .select("*")
+        .eq("draft_id", id)
+        .order("created_at", { ascending: false })
+        .then(rows<VoSpin[]>),
+    ]);
+    const pool = await supabase
+      .from("vo_games")
+      .select("*")
+      .eq("category", template.game_category)
+      .order("sort_order")
+      .then(rows<VoGame[]>);
+    return { draft, match, template, teams, pool, spins };
+  },
+};
+
+/**
+ * This account's own hidden choices in a draft. RLS returns only the rows the
+ * viewer may see: their own team's as a captain, both as an admin, none to
+ * anyone else.
+ */
+export const MY_SECRETS = {
+  key: (draftId: string, userId: string) => ["secrets", draftId, userId],
+  tables: ["vo_draft_secrets", "vo_drafts"] as VoTable[],
+  async fetch(supabase: SupabaseClient, draftId: string): Promise<VoDraftSecret[]> {
+    return supabase.from("vo_draft_secrets").select("*").eq("draft_id", draftId).then(rows<VoDraftSecret[]>);
+  },
+};
+
+/** The most recent free spin, for the spinner screen. */
+export const LATEST_ADHOC_SPIN = {
+  key: "latest-adhoc-spin",
+  tables: ["vo_spins"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<VoSpin | null> {
+    return supabase
+      .from("vo_spins")
+      .select("*")
+      .eq("purpose", "adhoc")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(rows<VoSpin | null>);
+  },
+};
+
+/** The team this account captains, if any. */
+export async function fetchMyTeamId(supabase: SupabaseClient, userId: string): Promise<string | null> {
+  const t = await supabase
+    .from("vo_teams")
+    .select("id")
+    .eq("captain_user_id", userId)
+    .maybeSingle()
+    .then(rows<{ id: string } | null>);
+  return t?.id ?? null;
 }

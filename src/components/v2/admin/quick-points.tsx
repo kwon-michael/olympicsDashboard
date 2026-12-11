@@ -96,10 +96,6 @@ export function QuickPoints() {
 
   return (
     <Panel title="QUICK ENTRY">
-      <p className="mb-4 text-sm text-dust">
-        Tap a cell once for each time a team earned it. Nothing is saved until you press SAVE.
-      </p>
-
       {/* Block tabs, with how many cells are waiting in each. */}
       <div role="tablist" className="mb-4 flex flex-wrap gap-2">
         {POINTS_BLOCKS.map((b) => {

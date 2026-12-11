@@ -1,0 +1,116 @@
+/* ============================================
+   Cozy 404 (app/not-found.tsx imports this)
+   ============================================
+   The soft opposite of the arcade: slow, bouncy, rounded motion. */
+@keyframes cozy-hop {
+  0%, 55%, 100% { transform: translateY(0) scale(1, 1); }
+  62% { transform: translateY(0) scale(1.08, 0.92); }
+  75% { transform: translateY(-38%) scale(0.95, 1.06); }
+  88% { transform: translateY(0) scale(1.06, 0.94); }
+}
+@keyframes cozy-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8%); }
+}
+@keyframes cozy-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes cozy-float {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.85; }
+  100% { transform: translateY(-160px); opacity: 0; }
+}
+@keyframes cozy-drift {
+  from { transform: translateX(-30vw); }
+  to { transform: translateX(130vw); }
+}
+.cozy-404 .cozy-hop { animation: cozy-hop 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.cozy-404 .cozy-bob { animation: cozy-bob 1.8s ease-in-out infinite; }
+.cozy-404 .cozy-sway { animation: cozy-sway 3s ease-in-out infinite; transform-origin: 50% 100%; }
+.cozy-404 .cozy-float { animation: cozy-float 5s ease-out infinite; }
+.cozy-404 .cozy-cloud { left: 0; animation: cozy-drift linear infinite; }
+
+/* The arcade bleeding through: every 12s the meadow glitches for about a second and a half —
+   scanlines, the 404 in the arcade's pixel face, a HUD. All in steps(), like
+   the arcade; all on the same beat so it reads as one signal dropping in. */
+@keyframes cozy-glitch {
+  0%, 82%, 100% { opacity: 0; }
+  83% { opacity: 1; }
+  85% { opacity: 0.15; }
+  86.5%, 90% { opacity: 1; }
+  91.5% { opacity: 0.3; }
+  92.5% { opacity: 1; }
+  94% { opacity: 0; }
+}
+@keyframes cozy-jitter {
+  0%, 82%, 94%, 100% { transform: translate(0, 0); }
+  83% { transform: translate(-4px, 0); }
+  85% { transform: translate(3px, -1px); }
+  87.5% { transform: translate(-2px, 1px); }
+  90% { transform: translate(4px, 0); }
+  92.5% { transform: translate(-3px, 0); }
+}
+@keyframes cozy-hud {
+  0%, 82%, 95%, 100% { opacity: 0.22; }
+  83%, 86.5%, 92.5% { opacity: 1; }
+  85%, 91.5% { opacity: 0.4; }
+}
+@keyframes cozy-band {
+  0%, 82% { transform: translateY(-10vh); opacity: 0; }
+  83% { opacity: 1; }
+  94% { transform: translateY(110vh); opacity: 1; }
+  94.1%, 100% { opacity: 0; }
+}
+/* The critters go neon: lightness flipped (white fur to black, brown outlines
+   to bright), with a red/blue split. Off is `none`, so nothing is filtered
+   between glitches. */
+@keyframes cozy-recolor {
+  0%, 82%, 94%, 100% { filter: none; }
+  83%, 86.5%, 92.5% {
+    filter: invert(1) hue-rotate(180deg) contrast(1.3) drop-shadow(3px 0 #E94560) drop-shadow(-3px 0 #2B6FF1);
+  }
+  85%, 91.5% { filter: invert(1) hue-rotate(180deg); }
+}
+@keyframes cozy-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.cozy-404 .cozy-glitch { opacity: 0; animation: cozy-glitch 12s steps(1) infinite; }
+.cozy-404 .cozy-jitter { animation: cozy-jitter 12s steps(1) infinite; }
+.cozy-404 .cozy-hud { opacity: 0.22; animation: cozy-hud 12s steps(1) infinite; }
+.cozy-404 .cozy-band { animation: cozy-band 12s linear infinite; }
+.cozy-404 .cozy-recolor { animation: cozy-recolor 12s steps(1) infinite; }
+.cozy-404 .cozy-blink { animation: cozy-blink 1s steps(1) infinite; }
+.cozy-404 .cozy-arcade-floor {
+  border-top: 4px solid #16BA9F;
+  background:
+    linear-gradient(to right, rgba(22, 186, 159, 0.45) 0 2px, transparent 2px) 0 0 / 32px 32px,
+    linear-gradient(to bottom, rgba(22, 186, 159, 0.45) 0 2px, transparent 2px) 0 0 / 32px 32px,
+    #050505;
+}
+/* Notched corners, like the arcade's pixel boxes. */
+.cozy-404 .cozy-pixel-sun {
+  clip-path: polygon(0 20%, 20% 20%, 20% 0, 80% 0, 80% 20%, 100% 20%, 100% 80%, 80% 80%, 80% 100%, 20% 100%, 20% 80%, 0 80%);
+}
+.cozy-404 .cozy-scanlines {
+  background: repeating-linear-gradient(to bottom, rgba(5, 5, 5, 0.55) 0 2px, transparent 2px 4px), rgba(5, 5, 5, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cozy-404 .cozy-hop,
+  .cozy-404 .cozy-bob,
+  .cozy-404 .cozy-sway,
+  .cozy-404 .cozy-float,
+  .cozy-404 .cozy-cloud,
+  .cozy-404 .cozy-glitch,
+  .cozy-404 .cozy-jitter,
+  .cozy-404 .cozy-hud,
+  .cozy-404 .cozy-band,
+  .cozy-404 .cozy-blink,
+  .cozy-404 .cozy-recolor {
+    animation: none;
+  }
+  .cozy-404 .cozy-band { opacity: 0; }
+  .cozy-404 .cozy-float { opacity: 0; }
+}

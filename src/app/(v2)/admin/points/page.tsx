@@ -12,11 +12,7 @@ import { PageHeading } from "@/components/v2/ui";
 export default function AdminPointsPage() {
   return (
     <>
-      <PageHeading kicker="CONTROL PANEL" title="POINTS">
-        Every point on the leaderboard is an entry here. Entries are never
-        deleted: void a mistake and it stays in the ledger, struck through, and
-        stops counting.
-      </PageHeading>
+      <PageHeading kicker="CONTROL PANEL" title="POINTS" />
       <div className="space-y-6">
         <QuickPoints />
         <AddPointsForm />

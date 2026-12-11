@@ -8,7 +8,7 @@ import { PUBLIC_PAGES } from "@/lib/vo/nav";
 
 /**
  * The header's menu: the public pages, then the signed-in account's own page
- * (the control panel for an admin, the team page for a captain) or SIGN IN.
+ * (the team page for a captain; that and the control panel for an admin) or SIGN IN.
  *
  * On a phone there isn't room for all of it on one line, so the public pages
  * drop to a strip of their own under the header (`PublicNavStrip`) and this
@@ -18,12 +18,16 @@ export function SiteNav() {
   const pathname = usePathname();
   const user = useAppStore((s) => s.user);
 
-  const account =
+  // Admins get both: they run the event and can captain a team too.
+  const accounts =
     user?.role === "admin"
-      ? { href: "/admin", label: "ADMIN" }
+      ? [
+          { href: "/captain", label: "CAPTAIN" },
+          { href: "/admin", label: "ADMIN" },
+        ]
       : user?.role === "captain"
-        ? { href: "/captain", label: "CAPTAIN" }
-        : null;
+        ? [{ href: "/captain", label: "CAPTAIN" }]
+        : [];
 
   const linkClass = (href: string) =>
     cn(
@@ -40,17 +44,20 @@ export function SiteNav() {
           {p.label}
         </Link>
       ))}
-      {account ? (
+      {accounts.length > 0 ? (
         <>
-          <Link
-            href={account.href}
-            className={cn(
-              "pixel-press pixel-drop font-pixel ml-1 bg-void px-3 py-2.5 text-[8px] leading-none text-signal ring-2 ring-signal ring-inset hover:bg-signal hover:text-void sm:text-[10px]",
-              pathname.startsWith(account.href) && "bg-signal text-void"
-            )}
-          >
-            {account.label}
-          </Link>
+          {accounts.map((account) => (
+            <Link
+              key={account.href}
+              href={account.href}
+              className={cn(
+                "pixel-press pixel-drop font-pixel ml-1 bg-void px-2.5 py-2.5 text-[8px] leading-none text-signal ring-2 ring-signal ring-inset hover:bg-signal hover:text-void sm:px-3 sm:text-[10px]",
+                pathname.startsWith(account.href) && "bg-signal text-void"
+              )}
+            >
+              {account.label}
+            </Link>
+          ))}
           {/* A plain link: the route signs out and redirects home. */}
           <a href="/auth/signout" className={linkClass("/auth/signout")}>
             SIGN OUT

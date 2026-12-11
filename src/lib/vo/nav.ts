@@ -7,5 +7,6 @@
  */
 export const PUBLIC_PAGES: { href: string; label: string }[] = [
   { href: "/leaderboard", label: "STANDINGS" },
+  { href: "/matches", label: "MATCHES" },
   { href: "/teams", label: "TEAMS" },
 ];

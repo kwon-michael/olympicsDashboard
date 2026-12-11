@@ -44,6 +44,7 @@ import {
   undoLast,
   usedGameIds,
   usesLockIn,
+  lockInMs,
   type Applied,
   type MoveContext,
   type Mover,
@@ -215,9 +216,9 @@ function checkLockIn(l: Loaded, m: Mover, teamId: string, gameId: string): strin
 
 /**
  * Lock in a choice: Block 1's secret choice, or a ban or pick on a lock-in
- * draft (Block 2). It's hidden until it settles (vo_draft_secrets: only that
+ * draft (Block 2, Duel Night). It's hidden until it settles (vo_draft_secrets: only that
  * team's captain and admins can read it), and it can be taken back for
- * SECRET_REVOKE_MS. The step settles once it's final (for a secret step, once
+ * lockInMs (5s on duels, 10s otherwise). The step settles once it's final (for a secret step, once
  * both teams' are): see settleSecretStep.
  */
 export async function lockInChoice(
@@ -253,16 +254,16 @@ export async function lockInChoice(
     const submitted_at = now();
     // The unique (draft, step, team) key refuses a second lock-in that races
     // this one, so a double tap can't lock in twice.
-    const res = await writer(actor, `Lock in secret choice (${matchLabel(l.match)})`)
+    const res = await writer(actor, `Lock in ${step.type === "agree" ? "secret choice" : step.type} (${matchLabel(l.match)})`)
       .from("vo_draft_secrets")
       .insert({ draft_id: draftId, step_index: step.index, team_id: teamId, game_id: gameId, submitted_by: actor.userId, submitted_at });
     if (res.error?.code === "23505") throw new ActionError("That team's choice is already locked in.", "conflict");
     check(res);
-    return { finalAt: finalAt({ submitted_at }) };
+    return { finalAt: finalAt({ submitted_at }, lockInMs(l.template)) };
   });
 }
 
-/** Take back a lock-in, within SECRET_REVOKE_MS of making it. */
+/** Take back a lock-in, within lockInMs of making it. */
 export async function revokeChoice(draftId: string, teamId: string): Promise<ActionResult> {
   return runAction(async () => {
     const l = await load(draftId);
@@ -281,7 +282,7 @@ export async function revokeChoice(draftId: string, teamId: string): Promise<Act
         .maybeSingle()
     ) as VoDraftSecret | null;
     if (!secret) return null;
-    if (!canRevoke(secret, Date.now())) throw new ActionError("Too late: that choice is locked in.", "conflict");
+    if (!canRevoke(secret, Date.now(), lockInMs(l.template))) throw new ActionError("Too late: that choice is locked in.", "conflict");
 
     check(
       await writer(actor, `Take back secret choice (${matchLabel(l.match)})`)
@@ -313,7 +314,7 @@ export async function settleSecretStep(draftId: string): Promise<ActionResult<{ 
       if (step.type !== "agree") {
         // A ban or pick: the acting team's lock-in, once it's final.
         const pick = secrets.find((x) => x.team_id === step.acting_team_id);
-        if (!pick || canRevoke(pick, Date.now())) return { settled: false };
+        if (!pick || canRevoke(pick, Date.now(), lockInMs(l.template))) return { settled: false };
         const game = l.pool.find((g) => g.id === pick.game_id);
         if (!game || !game.active || usedGameIds(l.draft.steps).has(game.id)) {
           // The board changed under it (an admin fix): the team picks again.
@@ -329,7 +330,7 @@ export async function settleSecretStep(draftId: string): Promise<ActionResult<{ 
           throw err;
         }
       }
-      const both = settledSecrets(secrets, l.draft.high_seed_team_id, l.draft.low_seed_team_id, Date.now());
+      const both = settledSecrets(secrets, l.draft.high_seed_team_id, l.draft.low_seed_team_id, Date.now(), lockInMs(l.template));
       if (!both) return { settled: false };
 
       const gameId = resolveAgree(both.high.game_id, both.low.game_id, availableGames(l.draft.steps, l.pool).map((g) => g.id));

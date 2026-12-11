@@ -21,7 +21,8 @@ export default function MatchesPage() {
   const teamById = useMemo(() => new Map((data?.teams ?? []).map((t) => [t.id, t])), [data]);
   const groups = ORDER.map((block) => ({
     block,
-    matches: (data?.matches ?? []).filter((m) => m.block === block),
+    // Cancelled matches drop off the public list; the cancel is in the audit log.
+    matches: (data?.matches ?? []).filter((m) => m.block === block && m.status !== "cancelled"),
   })).filter((g) => g.matches.length > 0);
 
   return (
@@ -41,7 +42,7 @@ export default function MatchesPage() {
                 const draft = data!.drafts.get(m.id);
                 return (
                   <MatchRow key={m.id} match={m} teamById={teamById}>
-                    {draft && m.status !== "cancelled" && (
+                    {draft && (
                       <Link
                         href={`/draft/${draft.id}`}
                         className="pixel-press font-pixel bg-void px-3 py-2.5 text-[10px] leading-none text-signal ring-2 ring-inset ring-signal hover:bg-signal hover:text-void"

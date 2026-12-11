@@ -91,6 +91,8 @@ export interface TemplateOptions {
    * revealed to everyone once final. (Secret "agree" steps always work this way.)
    */
   lockIn?: boolean;
+  /** Seconds a lock-in can be taken back for (default: 5 for duels, 10 otherwise). */
+  lockInSeconds?: number;
 }
 
 export interface VoDraftTemplate {

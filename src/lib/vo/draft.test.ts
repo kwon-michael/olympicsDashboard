@@ -20,6 +20,7 @@ import {
   settledSecrets,
   undoLast,
   usesLockIn,
+  lockInMs,
   type MoveContext,
   type Mover,
 } from "@/lib/vo/draft";
@@ -34,7 +35,9 @@ const admin: Mover = { isAdmin: true, teamId: null };
 const other: Mover = { isAdmin: false, teamId: "team-other" };
 
 const template = (id: string) => DEFAULT_TEMPLATES.find((t) => t.id === id)!;
-const pool = (category: string) => DEFAULT_GAMES.filter((g) => g.category === category);
+// Every game of the category, switched on: the rules are tested against a full pool,
+// whatever the defaults happen to have turned off.
+const pool = (category: string) => DEFAULT_GAMES.filter((g) => g.category === category).map((g) => ({ ...g, active: true }));
 
 type DraftState = Pick<VoDraft, "status" | "steps" | "current_step_index" | "high_seed_team_id" | "low_seed_team_id">;
 
@@ -313,16 +316,32 @@ describe("block 1: locking in", () => {
 
 describe("which steps lock in", () => {
   const step = (type: DraftStep["type"]) => ({ type });
-  it("Block 1's secret choice, and Block 2's picks; not duels, not spins", () => {
+  it("Block 1's secret choice, Block 2's picks, and duel bans and picks; never spins", () => {
     expect(usesLockIn(template("block1"), step("agree"))).toBe(true);
     expect(usesLockIn(template("block2"), step("pick"))).toBe(true);
     expect(usesLockIn(template("block2"), step("random"))).toBe(false);
-    expect(usesLockIn(template("duel"), step("pick"))).toBe(false);
-    expect(usesLockIn(template("duel"), step("ban"))).toBe(false);
+    expect(usesLockIn(template("duel"), step("pick"))).toBe(true);
+    expect(usesLockIn(template("duel"), step("ban"))).toBe(true);
+    expect(usesLockIn(template("duel"), step("random"))).toBe(false);
+  });
+
+  it("can be switched off per template", () => {
+    expect(usesLockIn({ ...template("duel"), options: { lockIn: false } }, step("ban"))).toBe(false);
   });
 
   it("treats Block 2 as lock-in even when its stored options predate the switch", () => {
     expect(usesLockIn({ ...template("block2"), options: { captainCanSpin: true } }, step("pick"))).toBe(true);
-    expect(usesLockIn({ ...template("duel"), options: { lockIn: true } }, step("ban"))).toBe(true);
+    expect(usesLockIn({ ...template("duel"), options: { captainCanSpin: false } }, step("ban"))).toBe(true);
+  });
+});
+
+describe("how long a lock-in can be taken back", () => {
+  it("is 5 seconds on duels and 10 elsewhere, unless the template says", () => {
+    expect(lockInMs(template("duel"))).toBe(5000);
+    expect(lockInMs(template("block2"))).toBe(10000);
+    expect(lockInMs({ ...template("block1"), options: { lockInSeconds: 3 } })).toBe(3000);
+    const at = new Date(0).toISOString();
+    expect(canRevoke({ submitted_at: at }, 4999, 5000)).toBe(true);
+    expect(canRevoke({ submitted_at: at }, 5000, 5000)).toBe(false);
   });
 });

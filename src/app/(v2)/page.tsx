@@ -75,6 +75,7 @@ const ATTRACT = [
 const STAGE_SPRITES: Record<string, PixelSpriteName> = {
   "/leaderboard": "trophy",
   "/matches": "swords",
+  "/duels": "burst",
   "/teams": "users",
   "/captain": "gamepad",
 };

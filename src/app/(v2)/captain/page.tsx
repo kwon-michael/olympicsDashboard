@@ -14,6 +14,7 @@ import { useLive } from "@/lib/vo/live";
 import { SETTINGS, TEAMS } from "@/lib/vo/queries";
 import { LoadingBlock, Notice, PageHeading, Panel, TeamSwatch } from "@/components/v2/ui";
 import { CaptainMatches } from "@/components/v2/captain-matches";
+import { CaptainDuel } from "@/components/v2/duels/captain-duel";
 import { cn } from "@/lib/utils";
 
 export default function CaptainPage() {
@@ -70,6 +71,7 @@ export default function CaptainPage() {
 
       {team && (
         <div className="space-y-4">
+          <CaptainDuel team={team} isAdmin={isAdmin} />
           <CaptainMatches team={team} />
 
           <Panel

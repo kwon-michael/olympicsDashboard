@@ -13,11 +13,13 @@ import type {
   VoDraftTemplate,
   VoEarner,
   VoGame,
+  VoLineup,
   VoMatch,
   VoPlayer,
   VoPointsEntry,
   VoSettings,
   VoSpin,
+  VoSwapToken,
   VoTable,
   VoTeam,
 } from "@/lib/vo/types";
@@ -246,6 +248,55 @@ export const LATEST_ADHOC_SPIN = {
       .limit(1)
       .maybeSingle()
       .then(rows<VoSpin | null>);
+  },
+};
+
+export interface DuelsData {
+  teams: TeamWithPlayers[];
+  duels: VoMatch[];
+  block2: VoMatch[];
+  /** Duel drafts by match id. */
+  drafts: Map<string, VoDraft>;
+  /** The draw's live spins, newest first. */
+  drawSpins: VoSpin[];
+  /** Only what RLS lets this viewer see: their own team's, an admin's all, revealed ones for everyone. */
+  lineups: VoLineup[];
+  tokens: VoSwapToken[];
+  games: VoGame[];
+}
+
+/** Duel Night: the draw, the duels, their lineups, and Block 2 as drawn. */
+export const DUELS = {
+  key: (viewer: string) => ["duels", viewer],
+  tables: ["vo_teams", "vo_players", "vo_matches", "vo_drafts", "vo_spins", "vo_lineups", "vo_swap_tokens", "vo_games"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<DuelsData> {
+    const [{ teams }, matches, drafts, drawSpins, lineups, tokens, games] = await Promise.all([
+      TEAMS.fetch(supabase),
+      supabase.from("vo_matches").select("*").in("block", ["duel", "block2"]).order("round").order("created_at").then(rows<VoMatch[]>),
+      supabase.from("vo_drafts").select("*").then(rows<VoDraft[]>),
+      supabase
+        .from("vo_spins")
+        .select("*")
+        .eq("purpose", "duel_draw")
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+        .then(rows<VoSpin[]>),
+      supabase.from("vo_lineups").select("*").then(rows<VoLineup[]>),
+      supabase.from("vo_swap_tokens").select("*").then(rows<VoSwapToken[]>),
+      supabase.from("vo_games").select("*").eq("category", "duel").order("sort_order").then(rows<VoGame[]>),
+    ]);
+    const duels = matches.filter((m) => m.block === "duel" && m.status !== "cancelled");
+    const duelIds = new Set(duels.map((m) => m.id));
+    return {
+      teams,
+      duels,
+      block2: matches.filter((m) => m.block === "block2" && m.status !== "cancelled"),
+      drafts: new Map(drafts.filter((d) => duelIds.has(d.match_id)).map((d) => [d.match_id, d])),
+      drawSpins,
+      lineups,
+      tokens,
+      games,
+    };
   },
 };
 

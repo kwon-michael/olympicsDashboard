@@ -4,6 +4,29 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — The Virtualympics, phase 4: the duel flow
+
+### The draw (`/admin/duels`, `/duels`)
+- **DRAW FOR {TEAM}** unboxes a Pool B opponent for each Pool A team in turn, live on every screen. The last pair is automatic. A drawn pair stays hidden until its reel stops
+- **SET BY HAND** sets all three pairs directly; **RESET DRAW** clears them. Both refuse once a duel has a draft or a result
+- **`/duels`** (DUELS in the menu) shows the draw and the three duel cards
+
+### Block 2 from the draw
+- Every team gets the two other-pool teams it didn't draw, one per round, with no rematches. The admin sees the full list, sets each round's start time (7:45 and 9:00 on Thursday by default), then saves. Replacing existing Block 2 matches asks first, and is refused once any has a draft or a result
+
+### Duel drafts lock in too
+- Duel Night bans and picks now use the same **LOCK IN** as Blocks 1 and 2, with a **5-second** take-back (Blocks 1 and 2 keep 10). The other captain sees only that the team is still picking until it's final, then the ban or pick is revealed on every screen. The take-back time is a template option (`lockInSeconds`)
+
+### Games on and off
+- **GAMES** under SETUP turns any game out of (or back into) its draft's pool. It refuses to leave a draft with too few games. Letter League and Krunker.io are out of the duel pool
+
+### Duel lineups
+- Once a duel draft has its five games, each captain puts one player on each game from `/captain`. Lineups are hidden from everyone but that team and admins, enforced by the database, until **REVEAL**, which needs both in and shows both at once, flipping in game by game
+- After the reveal the **higher seed has one swap**: two of its players trade games, only while the admin has the swap window open, and only once. **GIVE SWAP BACK** returns it
+- **LOCK** finalises the lineups on the public duel card. Admins can edit any lineup at any time (asked first once locked), **HIDE AGAIN** undoes a reveal, and **UNLOCK** asks first
+
+---
+
 ## v2.1 — The Virtualympics, phase 3: matches, drafts and the unboxing
 
 ### Matches (`/admin/matches`, `/matches`)

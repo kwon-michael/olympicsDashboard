@@ -28,6 +28,7 @@ import {
   isComplete,
   playOrder,
   usesLockIn,
+  lockInMs,
   type Mover,
 } from "@/lib/vo/draft";
 import { matchLabel, readResult } from "@/lib/vo/results";
@@ -86,6 +87,11 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   };
   const isCaptainHere = !!mover && !mover.isAdmin && [draft.high_seed_team_id, draft.low_seed_team_id].includes(mover.teamId);
   const isAdmin = !!mover?.isAdmin;
+  // An admin who captains one of these two teams plays this draft as that
+  // captain: they never see the other team's choice before it's final. Only
+  // an admin with no team in the match sees both sides as they lock in.
+  const playingAdmin = isAdmin && !!mover?.teamId && [draft.high_seed_team_id, draft.low_seed_team_id].includes(mover.teamId);
+  const seesAll = isAdmin && !playingAdmin;
 
   // Lock-in steps (Block 1's secret choice, Block 2's picks).
   const lockIn = usesLockIn(template, step);
@@ -93,7 +99,7 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   const [secretFor, setSecretFor] = useState<string | null>(null);
   const agreeTeam =
     step?.type === "agree"
-      ? isAdmin
+      ? seesAll
         ? secretFor ?? draft.high_seed_team_id
         : mover?.teamId ?? null
       : step?.acting_team_id ?? null;
@@ -122,7 +128,7 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   const agreeTeamObj = agreeTeam ? teamById.get(agreeTeam) : undefined;
   const offered = availableGames(draft.steps, pool);
   const showSecretPick =
-    lockIn && !!agreeTeamObj && (isAdmin || (isCaptainHere && (step?.type === "agree" || agreeTeam === mover?.teamId)));
+    lockIn && !!agreeTeamObj && (seesAll || ((isCaptainHere || playingAdmin) && (step?.type === "agree" || agreeTeam === mover?.teamId)));
   const secretBlocked =
     showSecretPick && mover && offered[0]
       ? step?.type === "agree"
@@ -259,12 +265,13 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
               team={agreeTeamObj!}
               opponent={agreeTeam === draft.high_seed_team_id ? low : high}
               mine={stepSecrets.find((s) => s.team_id === agreeTeam)}
-              theirs={isAdmin ? stepSecrets.find((s) => s.team_id !== agreeTeam) : undefined}
-              isAdmin={isAdmin}
+              theirs={seesAll ? stepSecrets.find((s) => s.team_id !== agreeTeam) : undefined}
+              isAdmin={seesAll}
               disabledReason={secretBlocked}
+              revokeMs={lockInMs(template)}
               pickLabel={step!.type === "agree" ? undefined : step!.type === "ban" ? "BAN A GAME" : `PICK GAME ${step!.game}`}
               actions={
-                isAdmin && step!.type === "agree" ? (
+                seesAll && step!.type === "agree" ? (
                 <div className="flex gap-2">
                   {[high, low].map((t) =>
                     t ? (

@@ -346,17 +346,28 @@ export function usesLockIn(
   if (!step) return false;
   if (step.type === "agree") return true;
   if (step.type !== "ban" && step.type !== "pick") return false;
-  return template.options?.lockIn ?? template.game_category === "block2";
+  return template.options?.lockIn ?? (template.game_category === "block2" || template.game_category === "duel");
+}
+
+/**
+ * How long a lock-in can be taken back for, in this template's drafts. Duel
+ * Night has seven quick moves, so it's 5 seconds there; otherwise 10. The
+ * template's `lockInSeconds` option overrides either.
+ */
+export function lockInMs(template: Pick<VoDraftTemplate, "game_category" | "options">): number {
+  const s = template.options?.lockInSeconds;
+  if (typeof s === "number" && s > 0) return s * 1000;
+  return template.game_category === "duel" ? 5_000 : SECRET_REVOKE_MS;
 }
 
 /** When a lock-in becomes final (server time, ms). */
-export function finalAt(secret: { submitted_at: string }): number {
-  return Date.parse(secret.submitted_at) + SECRET_REVOKE_MS;
+export function finalAt(secret: { submitted_at: string }, ms: number = SECRET_REVOKE_MS): number {
+  return Date.parse(secret.submitted_at) + ms;
 }
 
 /** Whether a lock-in can still be taken back at `now` (server time, ms). */
-export function canRevoke(secret: { submitted_at: string }, now: number): boolean {
-  return now < finalAt(secret);
+export function canRevoke(secret: { submitted_at: string }, now: number, ms: number = SECRET_REVOKE_MS): boolean {
+  return now < finalAt(secret, ms);
 }
 
 /**
@@ -367,11 +378,12 @@ export function settledSecrets<S extends { team_id: string; game_id: string; sub
   secrets: S[],
   highTeamId: string | null,
   lowTeamId: string | null,
-  now: number
+  now: number,
+  ms: number = SECRET_REVOKE_MS
 ): { high: S; low: S } | null {
   const high = secrets.find((s) => s.team_id === highTeamId);
   const low = secrets.find((s) => s.team_id === lowTeamId);
   if (!high || !low) return null;
-  if (canRevoke(high, now) || canRevoke(low, now)) return null;
+  if (canRevoke(high, now, ms) || canRevoke(low, now, ms)) return null;
   return { high, low };
 }

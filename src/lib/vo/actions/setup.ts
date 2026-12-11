@@ -20,7 +20,7 @@ import {
   DEFAULT_TEMPLATES,
   PLACEHOLDER_TEAMS,
 } from "@/lib/vo/defaults";
-import type { Pool, VoTeam } from "@/lib/vo/types";
+import type { Pool, VoDraftTemplate, VoGame, VoTeam } from "@/lib/vo/types";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -290,6 +290,38 @@ export async function setCaptainsFrozen(
           updated_at: new Date().toISOString(),
           updated_by: actor.userId,
         })
+    );
+    return null;
+  });
+}
+
+/**
+ * Take a game out of the pool, or put it back. Out of the pool means gone
+ * from future drafts; drafts that already used it keep it. Refused if it
+ * would leave a draft with too few games to run.
+ */
+export async function setGameActive(gameId: string, active: boolean): Promise<ActionResult> {
+  return runAction(async () => {
+    const actor = await requireAdmin();
+    const db = reader();
+    const game = check(await db.from("vo_games").select("*").eq("id", gameId).maybeSingle()) as VoGame | null;
+    if (!game) throw new ActionError("That game no longer exists.", "conflict");
+    if (!active) {
+      const [pool, templates] = await Promise.all([
+        db.from("vo_games").select("id").eq("category", game.category).eq("active", true).then(check) as Promise<{ id: string }[]>,
+        db.from("vo_draft_templates").select("*").eq("game_category", game.category).then(check) as Promise<VoDraftTemplate[]>,
+      ]);
+      // Block 1's one secret choice needs three games to choose between;
+      // every other draft needs one game per step.
+      const needed = Math.max(0, ...templates.map((t) => (t.steps.some((s) => s.type === "agree") ? 3 : t.steps.length)));
+      const left = pool.filter((g) => g.id !== gameId).length;
+      if (left < needed) throw new ActionError(`That would leave ${left} games, and this draft needs ${needed}.`);
+    }
+    check(
+      await writer(actor, `${active ? "Add" : "Remove"} ${game.name} ${active ? "to" : "from"} the pool`)
+        .from("vo_games")
+        .update({ active })
+        .eq("id", gameId)
     );
     return null;
   });

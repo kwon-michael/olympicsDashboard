@@ -4,7 +4,7 @@
 // SecretPick — locking in a choice: Block 1's secret choice, or a Block 2
 // pick, for a captain (or an admin for them)
 // ============================================
-// Pick a game, LOCK IN, and a 10-second countdown starts during which the
+// Pick a game, LOCK IN, and a countdown (10s, or 5s on duels) starts during which the
 // choice can be taken back. When it runs out the choice is stamped LOCKED and
 // the screen waits for the other captain. Once both are locked the server
 // settles the step and every screen plays the reveal (AgreeReveal).
@@ -19,7 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LIVE_KEY } from "@/lib/vo/live";
 import { useAction } from "@/lib/vo/use-action";
 import { lockInChoice, revokeChoice, settleSecretStep } from "@/lib/vo/actions/drafts";
-import { SECRET_REVOKE_MS, finalAt } from "@/lib/vo/draft";
+import { finalAt } from "@/lib/vo/draft";
 import { useServerNow } from "@/lib/vo/use-server-clock";
 import type { VoDraftSecret, VoGame, VoTeam } from "@/lib/vo/types";
 import { Notice, Panel, PixelButton, TeamSwatch } from "@/components/v2/ui";
@@ -39,6 +39,7 @@ export function SecretPick({
   disabledReason,
   actions,
   pickLabel,
+  revokeMs,
 }: {
   draftId: string;
   /** The games on offer. */
@@ -58,6 +59,8 @@ export function SecretPick({
    * "PICK GAME 1". There's no other team to wait for: it settles once final.
    */
   pickLabel?: string;
+  /** How long a lock-in can be taken back for (lockInMs of the template). */
+  revokeMs: number;
 }) {
   const action = useAction();
   const queryClient = useQueryClient();
@@ -67,10 +70,10 @@ export function SecretPick({
   const reduceMotion = useReducedMotion();
   const [selected, setSelected] = useState<string | null>(null);
 
-  const lockAt = mine ? finalAt(mine) : null;
+  const lockAt = mine ? finalAt(mine, revokeMs) : null;
   const now = useServerNow(lockAt);
   const phase: "choosing" | "countdown" | "locked" = !mine ? "choosing" : now < lockAt! ? "countdown" : "locked";
-  const msLeft = lockAt ? Math.max(lockAt - now, 0) : SECRET_REVOKE_MS;
+  const msLeft = lockAt ? Math.max(lockAt - now, 0) : revokeMs;
   const chosen = games.find((g) => g.id === (mine?.game_id ?? selected));
 
   // Locked and waiting: ask the server to settle now, and every few seconds,
@@ -164,8 +167,8 @@ export function SecretPick({
             {/* The bar empties as the window closes. */}
             <div className="h-3 w-full bg-hairline">
               <div
-                className={cn("h-full", msLeft <= 3000 ? "bg-[#E4572E]" : "bg-signal")}
-                style={{ width: `${(msLeft / SECRET_REVOKE_MS) * 100}%` }}
+                className={cn("h-full", msLeft <= Math.min(3000, revokeMs / 2) ? "bg-[#E4572E]" : "bg-signal")}
+                style={{ width: `${(msLeft / revokeMs) * 100}%` }}
               />
             </div>
             <PixelButton
@@ -196,7 +199,7 @@ export function SecretPick({
             {pickLabel ? (
               <p className="font-pixel pixel-blink text-center text-[10px] leading-relaxed text-bone sm:text-xs">REVEALING...</p>
             ) : (
-              <OpponentStatus opponent={opponent} theirs={theirs} isAdmin={isAdmin} now={now} />
+              <OpponentStatus opponent={opponent} theirs={theirs} isAdmin={isAdmin} now={now} revokeMs={revokeMs} />
             )}
           </div>
         )}
@@ -210,17 +213,19 @@ function OpponentStatus({
   theirs,
   isAdmin,
   now,
+  revokeMs,
 }: {
   opponent: VoTeam | undefined;
   theirs: VoDraftSecret | undefined;
   isAdmin: boolean;
   now: number;
+  revokeMs: number;
 }) {
   const name = (opponent?.name ?? "The other team").toUpperCase();
   // Captains can't see the other choice, so to them the other team is picking
   // until the reveal. Admins can see where it's at.
   let text = `${name} IS STILL PICKING`;
-  if (isAdmin && theirs) text = now < finalAt(theirs) ? `${name} IS LOCKING IN` : "SETTLING...";
+  if (isAdmin && theirs) text = now < finalAt(theirs, revokeMs) ? `${name} IS LOCKING IN` : "SETTLING...";
   return (
     <p className="font-pixel flex items-center justify-center gap-2 text-[10px] leading-relaxed text-bone sm:text-xs">
       {opponent && <TeamSwatch color={opponent.color} />}

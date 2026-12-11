@@ -320,6 +320,19 @@ export const BRACKET = {
   },
 };
 
+/** Every game and points earner, for the format and games pages. */
+export const EVENT_INFO = {
+  key: "event-info",
+  tables: ["vo_games", "vo_earners"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<{ games: VoGame[]; earners: VoEarner[] }> {
+    const [games, earners] = await Promise.all([
+      supabase.from("vo_games").select("*").order("sort_order").then(rows<VoGame[]>),
+      supabase.from("vo_earners").select("*").order("sort_order").then(rows<VoEarner[]>),
+    ]);
+    return { games, earners };
+  },
+};
+
 /** The team this account captains, if any. */
 export async function fetchMyTeamId(supabase: SupabaseClient, userId: string): Promise<string | null> {
   const t = await supabase

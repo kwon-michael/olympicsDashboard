@@ -40,7 +40,7 @@ export function SiteNav() {
   return (
     <nav className="flex shrink-0 items-center gap-1 sm:gap-2" aria-label="Main">
       {PUBLIC_PAGES.map((p) => (
-        <Link key={p.href} href={p.href} className={cn(linkClass(p.href), "hidden lg:inline-block")}>
+        <Link key={p.href} href={p.href} className={cn(linkClass(p.href), "hidden 2xl:inline-block")}>
           {p.label}
         </Link>
       ))}
@@ -79,7 +79,7 @@ export function SiteNav() {
 export function PublicNavStrip() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Pages" className="flex gap-1 overflow-x-auto border-t-4 border-hairline px-3 py-2 lg:hidden">
+    <nav aria-label="Pages" className="flex gap-1 overflow-x-auto border-t-4 border-hairline px-3 py-2 2xl:hidden">
       {PUBLIC_PAGES.map((p) => (
         <Link
           key={p.href}

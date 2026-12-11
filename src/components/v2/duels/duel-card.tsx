@@ -28,7 +28,6 @@ export function DuelCard({ view, title }: { view: DuelView; title?: string }) {
 
   const [high, low] = view.sides;
   const lineups = [view.lineup(high?.id), view.lineup(low?.id)];
-  const swapped = (view.token?.used && (view.token.detail?.games as string[] | undefined)) || [];
   const player = (side: 0 | 1, gameId: string) => {
     const team = view.sides[side];
     const id = lineups[side]?.assignments?.[gameId];
@@ -43,7 +42,7 @@ export function DuelCard({ view, title }: { view: DuelView; title?: string }) {
           <span
             className={cn(
               "font-pixel px-2 py-1.5 text-[7px] leading-none ring-2 ring-inset",
-              view.phase === "locked" ? "bg-signal text-void ring-signal" : view.phase === "revealed" ? "text-signal ring-signal" : "text-dust ring-hairline"
+              view.phase === "revealed" ? "bg-signal text-void ring-signal" : "text-dust ring-hairline"
             )}
           >
             {PHASE_LABEL[view.phase]}
@@ -77,11 +76,10 @@ export function DuelCard({ view, title }: { view: DuelView; title?: string }) {
         ) : (
           <ol className="space-y-2">
             {view.games.map((g, row) => {
-              const wasSwapped = swapped.includes(g.id);
               return (
                 <li
                   key={g.id}
-                  className={cn("grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-void px-3 py-2.5 ring-2 ring-inset", wasSwapped ? "ring-[#F2C14E]" : "ring-hairline")}
+                  className={cn("grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-void px-3 py-2.5 ring-2 ring-inset ring-hairline")}
                 >
                   {([0, 1] as const).map((side) => {
                     const name = player(side, g.id);
@@ -109,11 +107,6 @@ export function DuelCard({ view, title }: { view: DuelView; title?: string }) {
               );
             })}
           </ol>
-        )}
-        {swapped.length === 2 && (
-          <p className="font-pixel mt-3 text-[8px] leading-relaxed text-[#F2C14E]">
-            SWAP USED: {view.games.find((g) => g.id === swapped[0])?.name} &lt;&gt; {view.games.find((g) => g.id === swapped[1])?.name}
-          </p>
         )}
       </div>
     </section>

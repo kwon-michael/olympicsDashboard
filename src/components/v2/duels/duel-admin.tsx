@@ -8,7 +8,7 @@ import { useState } from "react";
 import type { DuelView } from "@/components/v2/duels/duel-view";
 import { DuelCard } from "@/components/v2/duels/duel-card";
 import { LineupBuilder } from "@/components/v2/duels/lineup-builder";
-import { hideLineups, restoreSwap, revealLineups, setLineupsLocked, setSwapWindow } from "@/lib/vo/actions/duels";
+import { hideLineups, revealLineups } from "@/lib/vo/actions/duels";
 import { useAction } from "@/lib/vo/use-action";
 import { Notice, PixelButton, TeamSwatch } from "@/components/v2/ui";
 
@@ -35,37 +35,18 @@ export function DuelAdmin({ view, title }: { view: DuelView; title: string }) {
           <div className="flex flex-wrap gap-2">
             {view.phase === "building" && (
               <PixelButton size="sm" loading={action.pending} disabled={!ready.every(Boolean)} onClick={() => action.run(() => revealLineups(d.id))}>
-                REVEAL
+                REVEAL + LOCK
               </PixelButton>
             )}
             {view.phase === "revealed" && (
-              <>
-                <PixelButton size="sm" variant={d.swap_window_open ? "outline" : "primary"} loading={action.pending} onClick={() => action.run(() => setSwapWindow(d.id, !d.swap_window_open))}>
-                  {d.swap_window_open ? "CLOSE SWAP WINDOW" : "OPEN SWAP WINDOW"}
-                </PixelButton>
-                <PixelButton size="sm" loading={action.pending} onClick={() => action.run(() => setLineupsLocked(d.id, true))}>
-                  LOCK
-                </PixelButton>
-                <PixelButton size="sm" variant="ghost" loading={action.pending} onClick={() => action.run((c) => hideLineups(d.id, c))}>
-                  HIDE AGAIN
-                </PixelButton>
-              </>
-            )}
-            {view.phase === "locked" && (
-              <PixelButton size="sm" variant="outline" loading={action.pending} onClick={() => action.run((c) => setLineupsLocked(d.id, false, c))}>
-                UNLOCK
-              </PixelButton>
-            )}
-            {view.token?.used && view.phase !== "locked" && (
-              <PixelButton size="sm" variant="ghost" loading={action.pending} onClick={() => action.run(() => restoreSwap(d.id))}>
-                GIVE SWAP BACK
+              <PixelButton size="sm" variant="ghost" loading={action.pending} onClick={() => action.run((c) => hideLineups(d.id, c))}>
+                UNDO REVEAL
               </PixelButton>
             )}
             <PixelButton size="sm" variant="ghost" onClick={() => setEditing((e) => !e)}>
               {editing ? "CLOSE" : "EDIT LINEUPS"}
             </PixelButton>
           </div>
-          {d.swap_window_open && !view.token?.used && <Notice tone="warn">Swap window open for {view.sides[0]?.name}.</Notice>}
           {editing && (
             <div className="grid gap-4 sm:grid-cols-2">
               {view.sides.map(

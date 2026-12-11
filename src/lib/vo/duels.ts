@@ -3,8 +3,8 @@
 // ============================================
 // Wednesday's draw pairs each Pool A team with one Pool B team; Block 2 then
 // gives every team the two other-pool teams it didn't draw. After a duel
-// draft, each captain assigns their players to the five games (blind until
-// the admin reveals), and the higher seed gets one swap.
+// draft, each captain assigns their players to the five games, blind until
+// the admin reveals them, which also locks them.
 //
 // No database here: the server actions (actions/duels.ts) load the rows,
 // ask these functions, and write.
@@ -115,35 +115,10 @@ export function checkLineup(gameIds: string[], teamPlayerIds: string[], assignme
   return null;
 }
 
-/** The two players on games x and y trade places. */
-export function swapGames(assignments: Assignments, x: string, y: string): Assignments {
-  return { ...assignments, [x]: assignments[y], [y]: assignments[x] };
-}
-
-export interface SwapRules {
-  revealed: boolean;
-  windowOpen: boolean;
-  locked: boolean;
-  isHighSeed: boolean;
-  tokenUsed: boolean;
-}
-
-/** Why the swap token can't be used right now, or null if it can. */
-export function checkSwap(r: SwapRules, gameIds: string[], x: string, y: string): string | null {
-  if (!r.isHighSeed) return "Only the higher seed has a swap.";
-  if (r.tokenUsed) return "The swap has already been used.";
-  if (r.locked) return "The lineups are locked.";
-  if (!r.revealed) return "The swap opens after the lineups are revealed.";
-  if (!r.windowOpen) return "The swap window isn't open.";
-  if (x === y || !gameIds.includes(x) || !gameIds.includes(y)) return "Pick two different games from this duel.";
-  return null;
-}
-
 /** Where a duel's lineups are up to, for labels. */
-export type LineupPhase = "drafting" | "building" | "revealed" | "locked";
+export type LineupPhase = "drafting" | "building" | "revealed";
 
-export function lineupPhase(d: { lineups_revealed_at: string | null; lineups_locked_at: string | null }, draftDone: boolean): LineupPhase {
-  if (d.lineups_locked_at) return "locked";
+export function lineupPhase(d: { lineups_revealed_at: string | null }, draftDone: boolean): LineupPhase {
   if (d.lineups_revealed_at) return "revealed";
   return draftDone ? "building" : "drafting";
 }

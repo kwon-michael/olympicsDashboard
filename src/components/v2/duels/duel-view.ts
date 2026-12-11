@@ -5,7 +5,7 @@
 import { isComplete, playOrder } from "@/lib/vo/draft";
 import { lineupPhase, type LineupPhase } from "@/lib/vo/duels";
 import type { DuelsData, TeamWithPlayers } from "@/lib/vo/queries";
-import type { VoDraft, VoLineup, VoMatch, VoSwapToken } from "@/lib/vo/types";
+import type { VoDraft, VoLineup, VoMatch } from "@/lib/vo/types";
 
 export interface DuelView {
   match: VoMatch;
@@ -18,8 +18,6 @@ export interface DuelView {
   phase: LineupPhase;
   /** A side's lineup, if this viewer may see it. */
   lineup: (teamId: string | undefined) => VoLineup | undefined;
-  /** The higher seed's swap token, once revealed. */
-  token: VoSwapToken | undefined;
   /** The draw spin that made this pair, if it was drawn live. */
   drawSpinId: string | null;
 }
@@ -43,7 +41,6 @@ export function duelView(data: DuelsData, match: VoMatch): DuelView {
     draftDone,
     phase: draft ? lineupPhase(draft, draftDone) : "drafting",
     lineup: (teamId) => (draft && teamId ? data.lineups.find((l) => l.draft_id === draft.id && l.team_id === teamId) : undefined),
-    token: draft ? data.tokens.find((t) => t.draft_id === draft.id && t.team_id === draft.high_seed_team_id) : undefined,
     drawSpinId: typeof result.drawSpinId === "string" ? result.drawSpinId : null,
   };
 }
@@ -51,6 +48,5 @@ export function duelView(data: DuelsData, match: VoMatch): DuelView {
 export const PHASE_LABEL: Record<LineupPhase, string> = {
   drafting: "DRAFTING",
   building: "LINEUPS HIDDEN",
-  revealed: "LINEUPS REVEALED",
-  locked: "LINEUPS LOCKED",
+  revealed: "LINEUPS LOCKED",
 };

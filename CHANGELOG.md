@@ -4,6 +4,13 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — Duel lineups: reveal locks them
+
+- Following the updated spec, the higher seed's **swap is gone** (the swap window, USE SWAP and GIVE SWAP BACK). The unused `vo_swap_tokens` table is left in place
+- **REVEAL + LOCK** is now one step: both lineups show at once and are final. Captains can't change them after it; admins still can, after confirming. **UNDO REVEAL** hides and unlocks both again, after asking
+
+---
+
 ## v2.1 — The Virtualympics, phase 5: Finals Day
 
 ### Seeding (`/admin/bracket`)

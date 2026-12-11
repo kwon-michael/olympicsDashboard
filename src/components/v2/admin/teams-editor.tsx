@@ -328,9 +328,6 @@ function AddPlayer({ teamId }: { teamId: string | null }) {
 function PlayerPool({ players, teams }: { players: VoPlayer[]; teams: VoTeam[] }) {
   return (
     <Panel title={`PLAYER POOL (${players.length})`}>
-      <p className="mb-3 text-sm text-dust">
-        Players not on a team yet. Move them onto a team with the dropdown.
-      </p>
       <ul className="space-y-2">
         {players.map((p) => (
           <PlayerRow key={`${p.id}|${p.name}`} player={p} teams={teams} />

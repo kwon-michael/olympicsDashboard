@@ -46,8 +46,7 @@ export default function LeaderboardPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
       <PageHeading kicker="LIVE STANDINGS" title="LEADERBOARD">
-        Points from every block, updated the moment they&apos;re entered.
-        Press a team to see where its points came from.
+        Press a team to see its points.
       </PageHeading>
 
       {/* Admins only: the way to the points form, from the page it feeds. */}
@@ -65,7 +64,7 @@ export default function LeaderboardPage() {
       {error && <Notice>Couldn&apos;t load the standings. Retrying when the connection comes back.</Notice>}
       {isLoading && <LoadingBlock />}
       {data && standings.length === 0 && (
-        <Notice tone="info">No teams yet. The standings appear here once teams are set up.</Notice>
+        <Notice tone="info">No teams yet.</Notice>
       )}
 
       {standings.length > 0 && (

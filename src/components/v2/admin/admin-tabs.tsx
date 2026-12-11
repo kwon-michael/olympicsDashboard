@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/admin", label: "SETUP" },
   { href: "/admin/points", label: "POINTS" },
+  { href: "/admin/matches", label: "MATCHES" },
+  { href: "/admin/duels", label: "DUELS" },
+  { href: "/admin/random-draw", label: "RANDOM DRAW" },
 ];
 
 export function AdminTabs() {

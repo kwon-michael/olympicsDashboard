@@ -86,6 +86,13 @@ export interface TemplateStep {
 export interface TemplateOptions {
   /** A captain on the match may trigger this template's random steps. */
   captainCanSpin?: boolean;
+  /**
+   * Bans and picks are locked in with a short window to take them back, and
+   * revealed to everyone once final. (Secret "agree" steps always work this way.)
+   */
+  lockIn?: boolean;
+  /** Seconds a lock-in can be taken back for (default: 5 for duels, 10 otherwise). */
+  lockInSeconds?: number;
 }
 
 export interface VoDraftTemplate {

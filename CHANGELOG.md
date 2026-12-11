@@ -4,6 +4,73 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — The Virtualympics, phase 4: the duel flow
+
+### The draw (`/admin/duels`, `/duels`)
+- **DRAW FOR {TEAM}** unboxes a Pool B opponent for each Pool A team in turn, live on every screen. The last pair is automatic. A drawn pair stays hidden until its reel stops
+- **SET BY HAND** sets all three pairs directly; **RESET DRAW** clears them. Both refuse once a duel has a draft or a result
+- **`/duels`** (DUELS in the menu) shows the draw and the three duel cards
+
+### Block 2 from the draw
+- Every team gets the two other-pool teams it didn't draw, one per round, with no rematches. The admin sees the full list, sets each round's start time (7:45 and 9:00 on Thursday by default), then saves. Replacing existing Block 2 matches asks first, and is refused once any has a draft or a result
+
+### Duel drafts lock in too
+- Duel Night bans and picks now use the same **LOCK IN** as Blocks 1 and 2, with a **5-second** take-back (Blocks 1 and 2 keep 10). The other captain sees only that the team is still picking until it's final, then the ban or pick is revealed on every screen. The take-back time is a template option (`lockInSeconds`)
+
+### Games on and off
+- **GAMES** under SETUP turns any game out of (or back into) its draft's pool. It refuses to leave a draft with too few games. Letter League and Krunker.io are out of the duel pool
+
+### Duel lineups
+- Once a duel draft has its five games, each captain puts one player on each game from `/captain`. Lineups are hidden from everyone but that team and admins, enforced by the database, until **REVEAL**, which needs both in and shows both at once, flipping in game by game
+- After the reveal the **higher seed has one swap**: two of its players trade games, only while the admin has the swap window open, and only once. **GIVE SWAP BACK** returns it
+- **LOCK** finalises the lineups on the public duel card. Admins can edit any lineup at any time (asked first once locked), **HIDE AGAIN** undoes a reveal, and **UNLOCK** asks first
+
+---
+
+## v2.1 — The Virtualympics, phase 3: matches, drafts and the unboxing
+
+### Matches (`/admin/matches`, `/matches`)
+- **Add a match** with its block, round, two teams and an optional start time. Cancel it (its points are voided after asking), restore it, or delete it once cancelled
+- **`/matches`** lists every match by block and round, with its status (scheduled, drafting, ready, live, final), score and a link to its draft. MATCHES joins the menu and the front door's stage select
+
+### Results score themselves
+- **RESULT** on a match: tap the winner of each game. The score and the points it will earn show as you tap
+- Once the series is decided, **SAVE RESULT + POINTS** writes its points to the leaderboard as **one save**, and the match goes final. Block 1: +10 to the winner, +3 to the loser. Block 2: +2 per game won, +8 for the series, +2 more at 2-0. Duel Night: +3 per duel won, +6 for the series (3+ duels), +2 more at 5-0. All five duels are always played. Amounts come from the earners under SETUP
+- Before that, **SAVE SO FAR** keeps the games entered and shows the match as live
+- **Correcting a result** voids its old save and writes a new one, after asking. The save can also be voided from the points ledger like any other
+
+### Drafts (`/draft/[id]`)
+- **MAKE DRAFT** on a match builds the draft from its block's template. The **higher seed is whoever is higher on the leaderboard at that moment** (then seed number, then team order). **SWAP SEEDS** changes that before the first move; after it the seeds are fixed
+- **One board for everyone.** The public watches, the two captains get their own turn's buttons, and admins get every team's buttons plus the admin panel. The server checks every move again: no out-of-turn moves, and no banned or picked game can be chosen twice
+- **Duel Night:** high ban, low ban, low pick game 1, high pick game 2, low pick game 3, high pick game 4, then an unboxing picks game 5 from what's left
+- **Block 1:** both captains choose in secret. The same game means they play it; different games mean they play the third. Neither can see the other's choice until both are in
+  - **LOCK IN** starts a 10-second countdown with a **TAKE IT BACK** button. When it runs out the choice is stamped **LOCKED** and final, and the screen shows the other team still picking
+  - Once both are locked, every screen plays the reveal: each team's choice flips over, then the verdict (same choice, or the third game), then the game being played lights up and the others are struck off
+  - The countdown runs on the server's clock, so a reload mid-countdown carries on, and a late take-back is refused
+- **Block 2:** high picks game 1, low picks game 2. Each pick is locked in the same way as Block 1's choice (10 seconds to take it back, hidden until final), then revealed on every screen with the team and the game slammed in. Game 3 happens only at 1-1, from the games not yet played. Its unboxing opens once games 1 and 2 are scored, and either captain can open it. At 2-0 it's marked not needed, and it comes back if a result is corrected to 1-1
+- **Stale screens can't act.** Every move names the board it was made on. If the draft moved on first (the other captain, a double tap, an old tab), the move is refused and the board resyncs
+- **Admin panel:** start, pause, resume, lock and unlock. Also UNDO LAST MOVE (puts the step back exactly as it was), RE-OPEN, SET STEP BY HAND, CHANGE A DONE STEP and RESET. Moves an admin makes for a team are marked ADMIN on the board, and every action is in the audit log
+
+### Unboxing (in place of a wheel)
+- **A case-opening reel**: a strip of game cards slides under a gold marker, slows down and stops on the result, which glows while the rest fade. Each game has its own coloured bar, like item rarity
+- **The server picks the result** (crypto-secure) before the reel moves. The reel then starts on every screen at the same moment and stops on the same card, correcting for each device's clock. The strip itself is built from the spin row, so it's identical everywhere
+- An unboxed game stays hidden on the board until the reel stops, so the board can't spoil it
+- **RE-OPEN** keeps the old result, marked replaced. Undo marks it cleared, and changing an unboxed step marks it overridden
+- **`/admin/random-draw` (RANDOM DRAW tab):** a free draw for anything else (tiebreaks, who goes first), with presets for teams and each block's games
+
+### Captains
+- **`/captain`** now flags any draft waiting on your team (YOUR TURN: BAN A GAME / PICK GAME 2 / CHOOSE IN SECRET / OPEN GAME 3), with a big button straight to the board. It also lists your team's matches
+- **Admins** get CAPTAIN in the header too, with a team picker, so they can see (and act from) any team's captain screen
+
+### 404
+- A cozy pastel meadow of pixel bunnies and critters, with the arcade glitching through it every few seconds (scanlines, a pixel 404, a neon floor, a HUD)
+- Poke the critters for a hint; poke the big lavender bunny five times for a letter teasing Casualympics '27. The words live in `components/cozy/next-year.ts`
+
+### Tidier copy
+- Explanatory paragraphs under headings and buttons are gone across the site
+
+---
+
 ## v2.1 — The Virtualympics, phase 2: the leaderboard
 
 ### Standings

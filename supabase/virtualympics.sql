@@ -393,19 +393,27 @@ BEGIN
   END LOOP;
 END $$;
 
--- Public read for everything except the three hidden tables.
+-- Public read for everything except the hidden tables (and games, below).
 DO $$
 DECLARE
   t TEXT;
 BEGIN
   FOREACH t IN ARRAY ARRAY[
-    'vo_teams', 'vo_players', 'vo_games', 'vo_earners', 'vo_draft_templates',
+    'vo_teams', 'vo_players', 'vo_earners', 'vo_draft_templates',
     'vo_matches', 'vo_drafts', 'vo_swap_tokens', 'vo_points', 'vo_spins',
     'vo_bracket_nodes', 'vo_settings'
   ] LOOP
     EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT USING (true)', t || '_read', t);
   END LOOP;
 END $$;
+
+-- Games: everything except the surprise Finals Day games (all but Jeopardy),
+-- which only admins can read until they're announced on the day.
+CREATE POLICY vo_games_read ON public.vo_games FOR SELECT USING (
+  category <> 'finals'
+  OR id = 'jeopardy'
+  OR public.vo_is_admin()
+);
 
 -- A lineup: its own team's captain and admins, and everyone once revealed.
 CREATE POLICY vo_lineups_read ON public.vo_lineups FOR SELECT USING (

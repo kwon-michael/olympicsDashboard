@@ -4,6 +4,15 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — Format and games pages
+
+- /format explains the whole week, from the published format sheet. Game lists and points are read live; the wording lives in src/lib/vo/event-format.ts.
+- /games is a locked "rulebook" page for now, with a sealed cartridge per game.
+- The first three Finals Day games show as ??? to everyone but admins, and Jeopardy stays named.
+- New SQL: supabase/migrate_hide_finals_games.sql hides those three games from the public in the database. Run it by hand.
+- The bracket's "not seeded" message is now a large centred panel.
+- Header page links move to the row below on all but very wide screens.
+
 ## v2.1 — Duel lineups: reveal locks them
 
 - Following the updated spec, the higher seed's **swap is gone** (the swap window, USE SWAP and GIVE SWAP BACK). The unused `vo_swap_tokens` table is left in place

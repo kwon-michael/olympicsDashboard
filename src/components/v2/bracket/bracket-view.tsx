@@ -26,6 +26,8 @@ interface Ctx {
 const team = (ctx: Ctx, id: string | null) => (id ? ctx.data.teams.find((t) => t.id === id) : undefined);
 const seedOf = (ctx: Ctx, id: string | null) => (id ? ctx.seeds.indexOf(id) + 1 || null : null);
 const gameName = (ctx: Ctx, id: string, fallback: string) => ctx.data.games.find((g) => g.id === id)?.name ?? fallback;
+/** The first three finals games are a surprise: only admins see them. */
+const secretGame = (ctx: Ctx, id: string, fallback: string) => (ctx.admin ? gameName(ctx, id, fallback) : "???");
 
 // The tree is drawn on a fixed canvas (it scrolls sideways on a phone), so
 // the connector lines can be placed exactly. Sizes in px.
@@ -51,7 +53,17 @@ const HEIGHT = L_MID + 2 * ROW + 8;
 
 export function BracketView({ data, admin = false }: { data: BracketData; admin?: boolean }) {
   const inputs = readInputs(data.nodes);
-  if (!inputs.seeds) return <Notice tone="info">The bracket hasn&apos;t been seeded yet.</Notice>;
+  if (!inputs.seeds)
+    return (
+      <div
+        role="status"
+        className="pixel-box m-1 flex flex-col items-center gap-5 bg-panel px-6 py-16 text-center sm:py-20"
+      >
+        <PixelIcon name="crown" className="h-12 w-12 text-dust/60 sm:h-16 sm:w-16" />
+        <p className="font-pixel text-xs leading-relaxed text-bone sm:text-base">NOT SEEDED YET</p>
+        <p className="text-sm tracking-widest text-dust sm:text-base">No seeds yet. Check back after Friday.</p>
+      </div>
+    );
   const b = computeBracket(inputs);
   const ctx: Ctx = { data, seeds: inputs.seeds, admin };
   const problems = [...b.losers.runs.map((r, i) => (r.problem ? `Run ${i + 1}: ${r.problem}` : null)), b.grand.problem].filter(Boolean);
@@ -67,10 +79,10 @@ export function BracketView({ data, admin = false }: { data: BracketData; admin?
         <div className="overflow-x-auto pb-2">
           <div className="relative" style={{ width: WIDTH, height: HEIGHT }}>
             {/* Section and round labels. */}
-            <Label left={0} top={0} section="UPPER BRACKET" round={`OPENING · ${gameName(ctx, "group-krillion", "Group Krillion")}`} />
-            <Label left={x(1)} top={0} round={`WINNERS ROUND · ${gameName(ctx, "smash-kart", "Smash & Kart")}`} />
+            <Label left={0} top={0} section="UPPER BRACKET" round={`OPENING · ${secretGame(ctx, "group-krillion", "Group Krillion")}`} />
+            <Label left={x(1)} top={0} round={`WINNERS ROUND · ${secretGame(ctx, "smash-kart", "Smash & Kart")}`} />
             <Label left={x(3)} top={G_TOP - 38} round={`GRAND FINAL · ${gameName(ctx, "jeopardy", "Jeopardy")}`} />
-            <Label left={0} top={L_LABEL} section="LOWER BRACKET" round={`RUN 1 · ${gameName(ctx, "pico-park", "Pico Park")}`} />
+            <Label left={0} top={L_LABEL} section="LOWER BRACKET" round={`RUN 1 · ${secretGame(ctx, "pico-park", "Pico Park")}`} />
             <Label left={x(1)} top={L_LABEL} round="RUN 2" />
             <Label left={x(2)} top={L_LABEL} round="RUN 3" />
 

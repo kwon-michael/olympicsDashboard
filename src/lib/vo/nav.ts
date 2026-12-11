@@ -6,9 +6,11 @@
  * A plain module (not a client component) so server components can read it.
  */
 export const PUBLIC_PAGES: { href: string; label: string }[] = [
+  { href: "/format", label: "FORMAT" },
   { href: "/leaderboard", label: "STANDINGS" },
   { href: "/matches", label: "MATCHES" },
   { href: "/duels", label: "DUELS" },
   { href: "/bracket", label: "BRACKET" },
   { href: "/teams", label: "TEAMS" },
+  { href: "/games", label: "GAMES" },
 ];

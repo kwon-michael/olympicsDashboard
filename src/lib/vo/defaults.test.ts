@@ -53,7 +53,7 @@ describe("default draft templates", () => {
     }
     expect(DEFAULT_GAMES.filter((g) => g.category === "block1")).toHaveLength(3);
     expect(DEFAULT_GAMES.filter((g) => g.category === "block2")).toHaveLength(4);
-    expect(DEFAULT_GAMES.filter((g) => g.category === "duel")).toHaveLength(11);
+    expect(DEFAULT_GAMES.filter((g) => g.category === "duel")).toHaveLength(9);
   });
 });
 

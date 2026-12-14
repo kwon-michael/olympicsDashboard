@@ -23,7 +23,7 @@ export function CaptainDuel({ team, isAdmin }: { team: TeamWithPlayers; isAdmin:
   const needsYou = view.phase === "building" && !submitted;
 
   return (
-    <div id="lineup" className="space-y-4">
+    <div id="lineup" className="flex flex-col gap-4">
       {view.phase === "building" && (
         <Panel title={submitted ? "DUEL LINEUP: SUBMITTED" : "YOUR TURN: DUEL LINEUP"} edge={needsYou ? "#16BA9F" : team.color}>
           <LineupBuilder view={view} team={me} isAdmin={isAdmin} />

@@ -6,6 +6,7 @@
 // anything you read at length or type into. Buttons press into their own
 // shadow (`pixel-press`), and a panel is the notched `pixel-box` frame.
 
+import { PixelIcon, type PixelSpriteName } from "@/components/v2/pixel-icons";
 import { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
@@ -52,8 +53,9 @@ export const PixelButton = forwardRef<
   );
 });
 
+// 16px on phones: iOS zooms the page when a smaller field is focused.
 const FIELD =
-  "w-full bg-void px-3 py-2 text-sm text-bone ring-2 ring-hairline ring-inset placeholder:text-dust/60 focus:ring-signal focus:outline-none disabled:opacity-50";
+  "w-full bg-void px-3 py-3 text-base text-bone sm:py-2 sm:text-sm ring-2 ring-hairline ring-inset placeholder:text-dust/60 focus:ring-signal focus:outline-none disabled:opacity-50";
 
 export const PixelInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function PixelInput({ className, ...props }, ref) {
@@ -171,6 +173,17 @@ export function PageHeading({ kicker, title, children }: { kicker?: string; titl
       )}
       <h1 className="text-base leading-tight text-bone sm:text-2xl">{title}</h1>
       {children && <div className="mt-4 text-sm leading-relaxed text-dust">{children}</div>}
+    </div>
+  );
+}
+
+/** A big, centred "nothing here yet" panel for a page with nothing to show. */
+export function EmptyState({ sprite, title, children }: { sprite: PixelSpriteName; title: string; children?: ReactNode }) {
+  return (
+    <div role="status" className="pixel-box m-1 flex flex-col items-center gap-5 bg-panel px-6 py-16 text-center sm:py-20">
+      <PixelIcon name={sprite} className="h-12 w-12 text-dust/60 sm:h-16 sm:w-16" />
+      <p className="font-pixel text-xs leading-relaxed text-bone sm:text-base">{title}</p>
+      {children && <p className="text-sm tracking-widest text-dust sm:text-base">{children}</p>}
     </div>
   );
 }

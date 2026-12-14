@@ -94,7 +94,7 @@ describe("duel draft", () => {
       [low, high, "osu"],
       [low, high, "wordle"],
       [high, low, "tetris"],
-      [low, high, "krunker"],
+      [low, high, "dota2"],
       [high, low, "typeracer"],
     ];
     for (const [turn, notTurn, game] of sequence) {
@@ -107,7 +107,7 @@ describe("duel draft", () => {
     d = spin(d, "duel", admin, "battleship");
     expect(isComplete(d.steps)).toBe(true);
     expect(currentStep(d)).toBeNull();
-    expect(playOrder(d.steps).map((p) => p.gameId)).toEqual(["wordle", "tetris", "krunker", "typeracer", "battleship"]);
+    expect(playOrder(d.steps).map((p) => p.gameId)).toEqual(["wordle", "tetris", "dota2", "typeracer", "battleship"]);
   });
 
   it("never lets a banned or picked game be chosen again", () => {
@@ -120,7 +120,7 @@ describe("duel draft", () => {
     d = move(d, "duel", low, "wordle");
     expect(checkChoose(ctx(d, "duel"), high, "wordle")).toMatch(/already/);
     expect(availableGames(d.steps, pool("duel")).map((g) => g.id)).not.toContain("wordle");
-    expect(availableGames(d.steps, pool("duel"))).toHaveLength(11 - 3);
+    expect(availableGames(d.steps, pool("duel"))).toHaveLength(9 - 3);
   });
 
   it("refuses games from another category, and switched-off games", () => {
@@ -133,7 +133,7 @@ describe("duel draft", () => {
   it("won't take a hand-picked game on the spinner's step, or a spin on a captain's step", () => {
     let d = newDraft("duel");
     const turns: [Mover, string][] = [
-      [high, "chess"], [low, "osu"], [low, "wordle"], [high, "tetris"], [low, "krunker"], [high, "typeracer"],
+      [high, "chess"], [low, "osu"], [low, "wordle"], [high, "tetris"], [low, "dota2"], [high, "typeracer"],
     ];
     for (const [m, game] of turns) d = move(d, "duel", m, game);
     expect(checkChoose(ctx(d, "duel"), admin, "battleship")).toMatch(/unboxing/);

@@ -122,7 +122,7 @@ export function CaptainMatches({ team }: { team: VoTeam }) {
                   </div>
                   <StatusChip status={m.status} />
                   {draft && (
-                    <Link href={`/draft/${draft.id}`} className="font-pixel text-[9px] text-signal hover:underline">
+                    <Link href={`/draft/${draft.id}`} className="font-pixel -my-2 px-2 py-4 text-[10px] text-signal hover:underline">
                       DRAFT &gt;
                     </Link>
                   )}

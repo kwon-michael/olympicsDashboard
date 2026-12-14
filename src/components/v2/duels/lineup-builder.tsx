@@ -8,7 +8,8 @@
 
 import { useState } from "react";
 import type { DuelView } from "@/components/v2/duels/duel-view";
-import type { TeamWithPlayers } from "@/lib/vo/queries";
+import { SETTINGS, type TeamWithPlayers } from "@/lib/vo/queries";
+import { useLive } from "@/lib/vo/live";
 import { checkLineup, type Assignments } from "@/lib/vo/duels";
 import { saveLineup } from "@/lib/vo/actions/duels";
 import { useAction } from "@/lib/vo/use-action";
@@ -30,7 +31,8 @@ function Builder({ view, team, isAdmin }: BuilderProps) {
   const problem = checkLineup(gameIds, team.players.map((p) => p.id), draft);
   const unchanged = !!saved && gameIds.every((g) => saved.assignments[g] === draft[g]);
   const used = new Set(Object.values(draft));
-  const editable = isAdmin || view.phase === "building";
+  const { data: settings } = useLive(SETTINGS.key, SETTINGS.tables, SETTINGS.fetch);
+  const editable = isAdmin || (view.phase === "building" && !settings?.captains_frozen);
 
   if (!view.draftDone || !view.draft) return null;
 

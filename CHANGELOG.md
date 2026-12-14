@@ -4,6 +4,21 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — The Virtualympics, phase 6: audit log, freeze and tests
+
+- /admin/audit: every write, newest first and live. Search, filter by who, open an entry for before and after.
+- Panic switch: the draft board and lineup builder show the pause and disable captains' buttons, and every
+  control panel tab shows CAPTAINS FROZEN while it's on.
+- Phones: the draft board puts the games above the draft order, form fields no longer zoom the page on iOS.
+- Tests run the real draft, lineup and freeze server actions against an in-memory database.
+
+## v2.1 — Duel pool and empty matches
+
+- Duel Night pool: Dota 2 replaces Pokemon Showdown, and Letter League and Krunker.io are removed (9 games).
+  Live databases: run supabase/migrate_duel_pool_dota2.sql.
+- /matches shows a big centred NO MATCHES YET panel when empty (shared EmptyState with the bracket).
+- Stream overlays (phase 6) dropped.
+
 ## v2.1 — Format and games pages
 
 - /format explains the whole week, from the published format sheet. Game lists and points are read live; the wording lives in src/lib/vo/event-format.ts.

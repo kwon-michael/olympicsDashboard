@@ -42,12 +42,10 @@ const DUEL_GAMES: Seed<VoGame>[] = [
   { id: "wordle", name: "Wordle Unlimited", category: "duel", players_per_side: 1, install: "browser", win_condition: "Fewer guesses wins.", active: true },
   { id: "chess", name: "Chess (chess.com)", category: "duel", players_per_side: 1, install: "browser", win_condition: "Checkmate, or win on time.", active: true },
   { id: "tetris", name: "Tetris (tetr.io)", category: "duel", players_per_side: 1, install: "browser", win_condition: "Last one standing.", active: true },
-  { id: "letter-league", name: "Letter League", category: "duel", players_per_side: 1, install: "discord", win_condition: "Highest score.", active: false },
-  { id: "pokemon-showdown", name: "Pokemon Showdown", category: "duel", players_per_side: 1, install: "browser", win_condition: "Faint every opposing Pokemon.", active: true },
   { id: "typeracer", name: "TypeRacer", category: "duel", players_per_side: 1, install: "browser", win_condition: "Finish the race first.", active: true },
-  { id: "krunker", name: "Krunker.io", category: "duel", players_per_side: 1, install: "browser", win_condition: "Most kills.", active: false },
   { id: "osu", name: "Osu!", category: "duel", players_per_side: 1, install: "install", win_condition: "Highest score.", active: true },
   { id: "brawlhalla", name: "Brawlhalla", category: "duel", players_per_side: 1, install: "install", win_condition: "Take every stock.", active: true },
+  { id: "dota2", name: "Dota 2", category: "duel", players_per_side: 1, install: "install", win_condition: null, active: true },
 ];
 
 const FINALS_GAMES: Seed<VoGame>[] = [

@@ -18,7 +18,6 @@ import { NavigationProgress } from "@/components/layout/navigation-progress";
 //
 //   (v2)       the site itself — the front door, the public pages, the
 //              captain and admin screens, and the sign-in flow.
-//   (overlay)  the OBS browser sources: no chrome, transparent, 1920x1080.
 //
 // This file owns the things a *document* has exactly one of: the html/body
 // element, the fonts, and the providers (auth, query cache). Realtime is

@@ -15,7 +15,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAppStore } from "@/lib/store";
 import { useLive } from "@/lib/vo/live";
-import { DRAFT, MY_SECRETS, fetchMyTeamId, type DraftData } from "@/lib/vo/queries";
+import { DRAFT, MY_SECRETS, SETTINGS, fetchMyTeamId, type DraftData } from "@/lib/vo/queries";
 import { useAction } from "@/lib/vo/use-action";
 import {
   availableGames,
@@ -78,6 +78,8 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   const spinPending = useSpinPending(latestSpin);
   const hiddenStep = spinPending && latestSpin ? latestSpin.step_index : null;
 
+  const { data: settings } = useLive(SETTINGS.key, SETTINGS.tables, SETTINGS.fetch);
+
   const step = currentStep(draft);
   const ctx = {
     draft,
@@ -87,6 +89,8 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   };
   const isCaptainHere = !!mover && !mover.isAdmin && [draft.high_seed_team_id, draft.low_seed_team_id].includes(mover.teamId);
   const isAdmin = !!mover?.isAdmin;
+  // The panic switch stops captains only; the server refuses them either way.
+  const frozen = isCaptainHere && !!settings?.captains_frozen;
   // An admin who captains one of these two teams plays this draft as that
   // captain: they never see the other team's choice before it's final. Only
   // an admin with no team in the match sees both sides as they lock in.
@@ -113,9 +117,9 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   const stepSecrets = (secrets ?? []).filter((s) => s.step_index === step?.index);
 
   // What the viewer can do on the current step.
-  const canChoose = (gameId: string) => !!mover && !!step && (step.type === "ban" || step.type === "pick") && !checkChoose(ctx, mover, gameId);
+  const canChoose = (gameId: string) => !!mover && !frozen && !!step && (step.type === "ban" || step.type === "pick") && !checkChoose(ctx, mover, gameId);
   const spinBlocked = mover && step?.type === "random" ? checkSpin(ctx, mover) : "no";
-  const canSpin = spinBlocked === null && !spinPending;
+  const canSpin = spinBlocked === null && !spinPending && !frozen;
 
   const used = new Map<string, DraftStep>();
   for (const s of draft.steps) if (s.status === "done" && s.game_id && s.index !== hiddenStep) used.set(s.game_id, s);
@@ -130,7 +134,9 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   const showSecretPick =
     lockIn && !!agreeTeamObj && (seesAll || ((isCaptainHere || playingAdmin) && (step?.type === "agree" || agreeTeam === mover?.teamId)));
   const secretBlocked =
-    showSecretPick && mover && offered[0]
+    frozen
+      ? "Paused by an admin"
+      : showSecretPick && mover && offered[0]
       ? step?.type === "agree"
         ? checkAgree(ctx, mover, agreeTeam!, offered[0].id)
         : checkChoose(ctx, mover, offered[0].id)
@@ -145,7 +151,7 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
   const showWheel = step?.type === "random" || (latestSpin !== null && latestSpin.step_index !== null && draft.steps[latestSpin.step_index]?.status === "done");
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeading kicker="DRAFT" title={matchLabel(match).toUpperCase()} />
 
       {/* Who's playing, and which way round the seeds are. */}
@@ -165,6 +171,12 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
         isAdmin={isAdmin}
         waitingForResults={!!step && conditionMet(step, winners) === "unknown"}
       />
+
+      {settings?.captains_frozen && (
+        <Notice tone="warn">
+          Captain actions are paused{settings.freeze_reason ? `: ${settings.freeze_reason}` : "."}
+        </Notice>
+      )}
 
       {action.error && <Notice onDismiss={action.clearError}>{action.error}</Notice>}
 
@@ -186,8 +198,9 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        {/* The steps, in order. */}
-        <Panel title="DRAFT ORDER">
+        {/* The steps, in order. Below the games on a phone, so a captain's
+            buttons come first. */}
+        <Panel title="DRAFT ORDER" className="order-last lg:order-none">
           <ol className="space-y-2">
             {draft.steps.map((s) => {
               const isCurrent = step?.index === s.index;
@@ -233,7 +246,7 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
 
         </Panel>
 
-        <div className="space-y-6">
+        <div className="flex min-w-0 flex-col gap-6">
           {showWheel && (
             <Panel title={`UNBOXING${step?.type === "random" && step.game ? `: GAME ${step.game}` : ""}`}>
               {latestSpin && (latestSpin.step_index === step?.index || !step || step.type !== "random") ? (
@@ -364,7 +377,7 @@ function Board({ data, mover, userId }: { data: DraftData; mover: Mover | null; 
 
       {isAdmin && <DraftAdminPanel data={data} spinPending={spinPending} />}
 
-      <Link href="/matches" className="font-pixel inline-block text-[9px] text-signal hover:underline">
+      <Link href="/matches" className="font-pixel self-start text-[9px] text-signal hover:underline">
         &lt; ALL MATCHES
       </Link>
     </div>

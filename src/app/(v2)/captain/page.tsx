@@ -70,7 +70,7 @@ export default function CaptainPage() {
       )}
 
       {team && (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <CaptainDuel team={team} isAdmin={isAdmin} />
           <CaptainMatches team={team} />
 

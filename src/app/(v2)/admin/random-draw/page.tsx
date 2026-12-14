@@ -5,7 +5,7 @@
 // ============================================
 // For anything that isn't a draft step: a tiebreak, who goes first, a random
 // game. The server picks the result; every screen showing the latest spin
-// (this one, and the stream overlay from phase 6) lands on it together.
+// lands on it together.
 
 import { useMemo, useState } from "react";
 import { useLive, rows } from "@/lib/vo/live";

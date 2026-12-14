@@ -66,7 +66,7 @@ describe("Block 2 from the draw", () => {
 });
 
 describe("lineups", () => {
-  const games = ["chess", "tetris", "wordle", "osu", "krunker"];
+  const games = ["chess", "tetris", "wordle", "osu", "dota2"];
   const players = ["p1", "p2", "p3", "p4", "p5"];
   const full = Object.fromEntries(games.map((g, i) => [g, players[i]]));
 

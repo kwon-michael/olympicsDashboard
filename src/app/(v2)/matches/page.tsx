@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useLive } from "@/lib/vo/live";
 import { MATCHES } from "@/lib/vo/queries";
 import { BLOCK_NAMES, MatchRow } from "@/components/v2/match-row";
-import { LoadingBlock, Notice, PageHeading } from "@/components/v2/ui";
+import { EmptyState, LoadingBlock, Notice, PageHeading } from "@/components/v2/ui";
 import type { MatchBlock } from "@/lib/vo/types";
 
 const ORDER: MatchBlock[] = ["block1", "block2", "duel", "finals"];
@@ -31,7 +31,11 @@ export default function MatchesPage() {
 
       {error && <Notice>Couldn&apos;t load the matches. Retrying when the connection comes back.</Notice>}
       {isLoading && <LoadingBlock />}
-      {data && groups.length === 0 && <Notice tone="info">No matches yet.</Notice>}
+      {data && groups.length === 0 && (
+        <EmptyState sprite="swords" title="NO MATCHES YET">
+          Nothing on the schedule yet. Check back soon.
+        </EmptyState>
+      )}
 
       <div className="space-y-8">
         {groups.map((g) => (

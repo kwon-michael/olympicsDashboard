@@ -13,7 +13,7 @@ import { RUNS, computeBracket, readInputs, type Bracket, type HeadToHead, type H
 import type { BracketData } from "@/lib/vo/queries";
 import { setGrandScores, setMatchWinner, setRunTimes } from "@/lib/vo/actions/bracket";
 import { useAction } from "@/lib/vo/use-action";
-import { Notice, PixelButton, PixelInput, TeamSwatch } from "@/components/v2/ui";
+import { EmptyState, Notice, PixelButton, PixelInput, TeamSwatch } from "@/components/v2/ui";
 import { PixelIcon } from "@/components/v2/pixel-icons";
 import { cn } from "@/lib/utils";
 
@@ -55,14 +55,9 @@ export function BracketView({ data, admin = false }: { data: BracketData; admin?
   const inputs = readInputs(data.nodes);
   if (!inputs.seeds)
     return (
-      <div
-        role="status"
-        className="pixel-box m-1 flex flex-col items-center gap-5 bg-panel px-6 py-16 text-center sm:py-20"
-      >
-        <PixelIcon name="crown" className="h-12 w-12 text-dust/60 sm:h-16 sm:w-16" />
-        <p className="font-pixel text-xs leading-relaxed text-bone sm:text-base">NOT SEEDED YET</p>
-        <p className="text-sm tracking-widest text-dust sm:text-base">No seeds yet. Check back after Friday.</p>
-      </div>
+      <EmptyState sprite="crown" title="NOT SEEDED YET">
+        No seeds yet. Check back after Friday.
+      </EmptyState>
     );
   const b = computeBracket(inputs);
   const ctx: Ctx = { data, seeds: inputs.seeds, admin };

@@ -1,71 +1,36 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-// Creates an admin or captain account, depending on which shared access code
-// was entered. The code gates who can create an account — no schema edits
-// required to onboard someone. The admin code comes from ADMIN_SIGNUP_CODE and
-// the captain code from CAPTAIN_SIGNUP_CODE (defaulting to a known value so
-// onboarding works without extra configuration). Linking a captain account to
-// its team is done by an admin in the control panel.
-export async function POST(request: Request) {
-  const adminCode = process.env.ADMIN_SIGNUP_CODE;
-  const captainCode = process.env.CAPTAIN_SIGNUP_CODE ?? "Captain1";
-  if (!adminCode && !captainCode) {
-    return NextResponse.json(
-      { error: "Sign-up is not configured. Contact an administrator." },
-      { status: 500 }
-    );
-  }
+// Creates a player account. Open to anyone: a player can only play Torch Run.
+// The role is never read from the request. Captains and admins are made by an
+// admin, on the control panel's USERS tab.
+const MAX_NAME = 40;
 
-  let body: {
-    email?: string;
-    password?: string;
-    code?: string;
-    firstName?: string;
-    lastName?: string;
-  };
+export async function POST(request: Request) {
+  let body: { email?: unknown; password?: unknown; firstName?: unknown; lastName?: unknown };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const email = body.email?.trim().toLowerCase();
-  const password = body.password ?? "";
-  const code = body.code ?? "";
-  const firstName = body.firstName?.trim() ?? "";
-  const lastName = body.lastName?.trim() ?? "";
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const email = text(body.email).toLowerCase();
+  const password = typeof body.password === "string" ? body.password : "";
+  const firstName = text(body.firstName);
+  const lastName = text(body.lastName);
 
   if (!email || !password) {
-    return NextResponse.json(
-      { error: "Email and password are required." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
   }
   if (!firstName || !lastName) {
-    return NextResponse.json(
-      { error: "First and last name are required." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "First and last name are required." }, { status: 400 });
+  }
+  if (firstName.length > MAX_NAME || lastName.length > MAX_NAME) {
+    return NextResponse.json({ error: "That name is too long." }, { status: 400 });
   }
   if (password.length < 8) {
-    return NextResponse.json(
-      { error: "Password must be at least 8 characters." },
-      { status: 400 }
-    );
-  }
-  // The entered code decides the role. Admin code is checked first so that if
-  // codes were ever set to the same value, admin wins.
-  let role: "admin" | "captain";
-  if (adminCode && code === adminCode) {
-    role = "admin";
-  } else if (captainCode && code === captainCode) {
-    role = "captain";
-  } else {
-    return NextResponse.json(
-      { error: "Invalid access code." },
-      { status: 403 }
-    );
+    return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
   }
 
   const supabase = createAdminClient();
@@ -83,14 +48,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status });
   }
 
-  // The handle_new_user() trigger created the profile with the default role;
-  // set the code's role plus the name now (service role bypasses RLS). We also
-  // mark the profile complete so the new account lands straight on the dashboard
-  // instead of being bounced through the profile-setup gate.
-  const { error: roleError } = await supabase
+  // The handle_new_user() trigger made the profile, as a participant. Add the
+  // name, and mark it complete so there's no profile-setup step.
+  const { error: profileError } = await supabase
     .from("users")
     .update({
-      role,
       first_name: firstName,
       last_name: lastName,
       display_name: `${firstName} ${lastName}`,
@@ -98,8 +60,8 @@ export async function POST(request: Request) {
     })
     .eq("id", data.user.id);
 
-  if (roleError) {
-    // Roll back the half-created account so the code can be retried cleanly.
+  if (profileError) {
+    // Roll back the half-created account so signing up can be retried.
     await supabase.auth.admin.deleteUser(data.user.id);
     return NextResponse.json(
       { error: "Could not finish creating your account. Please try again." },

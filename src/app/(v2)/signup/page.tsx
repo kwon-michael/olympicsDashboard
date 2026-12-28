@@ -11,7 +11,6 @@ import { logActivity } from "@/lib/audit";
 
 function SignupForm() {
   const { setUser } = useAppStore();
-  const [code, setCode] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -42,14 +41,12 @@ function SignupForm() {
 
     setLoading(true);
 
-    // Create the account server-side (the access code decides admin vs captain).
     const res = await fetch("/api/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email,
         password,
-        code,
         firstName: trimmedFirst,
         lastName: trimmedLast,
       }),
@@ -80,7 +77,7 @@ function SignupForm() {
       .single();
 
     if (profile) setUser(profile);
-    logActivity(supabase, "sign_up", { method: "access_code" });
+    logActivity(supabase, "sign_up", { method: "password" });
 
     // Land straight on the right page — the account is created complete, so no
     // profile-setup step. Full navigation so middleware sees the freshly-set
@@ -103,27 +100,13 @@ function SignupForm() {
       }
     >
       <form onSubmit={handleSignup} className="space-y-6">
-        <p className="text-sm leading-relaxed text-dust">
-          For admins and team captains. Enter the access code you were given.
-        </p>
-        <AuthField label="ACCESS CODE" htmlFor="code">
-          <PixelInput
-            className={AUTH_INPUT}
-            id="code"
-            type="password"
-            autoComplete="off"
-            placeholder="Access code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            required
-          />
-        </AuthField>
         <div className="grid grid-cols-2 gap-3">
           <AuthField label="FIRST NAME" htmlFor="firstName">
             <PixelInput
               className={AUTH_INPUT}
               id="firstName"
               autoComplete="given-name"
+              maxLength={40}
               placeholder="First"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
@@ -135,6 +118,7 @@ function SignupForm() {
               className={AUTH_INPUT}
               id="lastName"
               autoComplete="family-name"
+              maxLength={40}
               placeholder="Last"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}

@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { canSignIn, landingPath } from "@/lib/auth";
+import { canSignIn, landingPath, safeRedirect } from "@/lib/auth";
 import { useAppStore } from "@/lib/store";
 import { AUTH_INPUT, AuthField, AuthScreen } from "@/components/v2/auth-screen";
 import { LoadingBlock, Notice, PixelButton, PixelInput } from "@/components/v2/ui";
@@ -12,7 +12,7 @@ import { logActivity } from "@/lib/audit";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const redirectParam = searchParams.get("redirect");
+  const redirectParam = safeRedirect(searchParams.get("redirect"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,7 @@ function LoginForm() {
     }
 
     // Default landing depends on role; an explicit ?redirect= always wins.
-    let destination = redirectParam || "/captain";
+    let destination = redirectParam || "/play";
 
     if (data.user) {
       const { data: profile } = await supabase
@@ -61,7 +61,7 @@ function LoginForm() {
       if (profile) setUser(profile);
       logActivity(supabase, "sign_in", { method: "password" });
 
-      // Admins land on the control panel, captains on their team's page.
+      // Each role lands on its own page: see landingPath.
       if (!redirectParam) destination = landingPath(profile?.role);
     }
 

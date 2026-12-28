@@ -34,7 +34,7 @@ export interface ScheduleDay {
 }
 
 export const SCHEDULE: ScheduleDay[] = [
-  { day: "SUN 3", tag: "LIVE", label: "PRELIM GAME + DRAFT", sprite: "users", href: "/teams" },
+  { day: "SUN 3", tag: "LIVE", label: "CAPTAINS + DRAFT", sprite: "users", href: "/teams" },
   { day: "MON 4", tag: "B1", label: "MAIN GAMES", sprite: "gamepad", href: "/matches" },
   { day: "TUE 5", tag: "B1", label: "MAIN GAMES", sprite: "gamepad", href: "/matches" },
   { day: "WED 6", tag: "DRAW", label: "DUEL DRAW", sprite: "dice", href: "/duels" },
@@ -48,7 +48,7 @@ export const HOW_IT_WORKS: { n: string; title: string; sub: string; body: string
     n: "01",
     title: "DRAFT",
     sub: "6 TEAMS OF 5",
-    body: "A prelim game picks the 6 captains, then they draft their squads on opening night. Your team's locked in for the week.",
+    body: "Play Torch Run and the Kahoot to put yourself in the running for captain. The 6 captains then draft their squads on opening night, and your team's locked in for the week.",
     sprite: "users",
   },
   {
@@ -72,6 +72,34 @@ export const HOW_IT_WORKS: { n: string; title: string; sub: string; body: string
     body: "Everyone's in on Saturday. Lose once and you drop to the losers bracket. Win the Grand Final and it's yours.",
     sprite: "crown",
   },
+];
+
+/** The asterisk on the whole page. */
+export const FORMAT_NOTE = "The format can change at any time, at the admins' discretion.";
+
+/** How captains get picked, and what the draft is like. */
+export const CAPTAINS_DRAFT: string[] = [
+  "Your Torch Run and Kahoot scores are added together. The top 6 become captains.",
+  "Don't want to be a captain? Tell an admin before the Kahoot starts. After that, you're in the running.",
+  "Not enough people in the running to fill all 6 spots? The admins pick the rest of the captains.",
+  "This isn't your usual draft. Expect a few twists to spice things up on the night.",
+];
+
+/** If there's one player too few, one team plays with 4: who, and how. */
+export const SHORT_TEAM: string[] = [
+  "One team plays with 4. Going short comes with its own advantages and disadvantages.",
+  "The 1st captain decides whether to take the 4-player team. Pass, and it's the 2nd captain's call, then the 3rd, and so on.",
+  "Nobody takes it? The 6th captain's team is the one with 4.",
+];
+
+/** What the team with 4 does in each block. */
+export const SHORT_HANDED: { when: string; body: string }[] = [
+  {
+    when: "MAIN GAMES",
+    body: "You choose: pick a sub from another team, have an admin play, or go with nobody. A sub earns their own team +1, plus the win or loss points from that match.",
+  },
+  { when: "SQUAD GAMES", body: "No subs. One of your players plays twice." },
+  { when: "DUELS", body: "No subs. One of your players takes on two duels." },
 ];
 
 export interface BlockInfo {
@@ -121,7 +149,7 @@ export const BLOCKS: BlockInfo[] = [
     title: "DUELS + FALL GUYS",
     when: "FRI 8",
     format: "1V1",
-    body: "Everyone plays one 1v1 duel. Then all 30 of you jump into Fall Guys together.",
+    body: "Everyone plays one 1v1 duel. Then all of you jump into Fall Guys together.",
     sprite: "swords",
     category: "duel",
     extraGames: ["FALL GUYS"],
@@ -155,8 +183,16 @@ export const BONUSES: { label: string; keys: string[] }[] = [
 export const CONDUCT: { label: string; key: string; suffix?: string }[] = [
   { label: "ON TIME", key: "c_full_team", suffix: "/DAY" },
   { label: "LATE", key: "c_late" },
-  { label: "SHORT-HANDED", key: "c_short" },
   { label: "NO-SHOW", key: "c_no_show" },
+];
+
+/** Under the conduct points. */
+export const CONDUCT_NOTES: string[] = [
+  "Be in Discord 15 minutes before game time, and in the game lobby 10 minutes before.",
+  "We start on time and we won't wait for anyone, so be there early.",
+  "Late means you're in the game on time, but missed the Discord and lobby check without telling anyone.",
+  "Running late or having issues? Tell an admin before it starts, and you might not lose any points.",
+  "Don't have the game installed when it's time to play? That's a no-show for your team.",
 ];
 
 export const DUEL_STEPS: { title: string; body: string; sprite: PixelSpriteName; tone: string }[] = [

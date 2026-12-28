@@ -118,6 +118,9 @@ const TABLES: Record<string, string> = {
   vo_spins: "UNBOXING",
   vo_bracket_nodes: "BRACKET",
   vo_settings: "SETTINGS",
+  vo_prelim_runs: "TORCH RUN",
+  vo_kahoot: "KAHOOT",
+  users: "ACCOUNT",
 };
 
 export function tableLabel(table: string): string {

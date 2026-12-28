@@ -52,7 +52,7 @@ class Query implements PromiseLike<Result> {
   private payload: Row[] = [];
   private one: "no" | "single" | "maybe" = "no";
   private max = Infinity;
-  private sort: string | null = null;
+  private sort: { column: string; sign: number } | null = null;
 
   constructor(
     private db: FakeDb,
@@ -81,12 +81,20 @@ class Query implements PromiseLike<Result> {
     this.filters.push((r) => r[column] === value);
     return this;
   }
+  is(column: string, value: null) {
+    this.filters.push((r) => (r[column] ?? null) === value);
+    return this;
+  }
+  not(column: string, op: "is", value: null) {
+    this.filters.push((r) => (r[column] ?? null) !== value);
+    return this;
+  }
   in(column: string, values: unknown[]) {
     this.filters.push((r) => values.includes(r[column]));
     return this;
   }
-  order(column: string) {
-    this.sort ??= column;
+  order(column: string, options?: { ascending?: boolean }) {
+    this.sort ??= { column, sign: options?.ascending === false ? -1 : 1 };
     return this;
   }
   limit(n: number) {
@@ -148,8 +156,8 @@ class Query implements PromiseLike<Result> {
     }
 
     if (this.sort) {
-      const by = this.sort;
-      out = [...out].sort((a, b) => Number(a[by] ?? 0) - Number(b[by] ?? 0));
+      const { column, sign } = this.sort;
+      out = [...out].sort((a, b) => sign * (Number(a[column] ?? 0) - Number(b[column] ?? 0)));
     }
     const data = structuredClone(out.slice(0, this.max));
     if (this.one === "no") return { data, error: null };

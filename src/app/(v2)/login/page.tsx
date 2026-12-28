@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { canSignIn, landingPath, safeRedirect } from "@/lib/auth";
+import { resendConfirmation } from "@/lib/supabase/confirm-email";
 import { useAppStore } from "@/lib/store";
 import { AUTH_INPUT, AuthField, AuthScreen } from "@/components/v2/auth-screen";
 import { LoadingBlock, Notice, PixelButton, PixelInput } from "@/components/v2/ui";
@@ -22,6 +23,25 @@ function LoginForm() {
       : ""
   );
   const { setUser } = useAppStore();
+  const confirmed = searchParams.get("confirmed") === "1";
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resent, setResent] = useState(false);
+
+  // The confirmation link lands here with tokens (or an error) after the #.
+  // Signing in is by password, so drop them from the address bar. An expired
+  // link shows up at sign-in instead, with the button to send a new one.
+  useEffect(() => {
+    if (window.location.hash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
+
+  const resend = async () => {
+    setResent(false);
+    const problem = await resendConfirmation(email);
+    if (problem) setError(problem);
+    else setResent(true);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +55,9 @@ function LoginForm() {
     });
 
     if (signInError) {
-      setError(signInError.message);
+      const notConfirmed = signInError.code === "email_not_confirmed" || /not confirmed/i.test(signInError.message);
+      setUnconfirmed(notConfirmed);
+      setError(notConfirmed ? "Confirm your email first. The link's in your inbox (or spam)." : signInError.message);
       setLoading(false);
       return;
     }
@@ -117,7 +139,13 @@ function LoginForm() {
           </div>
         </AuthField>
 
+        {confirmed && !error && <Notice tone="info">Email confirmed. Sign in to play.</Notice>}
         {error && <Notice>{error}</Notice>}
+        {unconfirmed && (
+          <PixelButton type="button" variant="ghost" className="w-full" onClick={resend}>
+            {resent ? "SENT. CHECK YOUR EMAIL" : "SEND THE LINK AGAIN"}
+          </PixelButton>
+        )}
 
         <PixelButton type="submit" size="lg" loading={loading} className="w-full">
           PRESS START &gt;

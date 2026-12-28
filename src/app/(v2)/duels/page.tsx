@@ -4,6 +4,7 @@
 // /duels — Duel Night: the draw, the pairings and their lineups
 // ============================================
 
+import { StandingsTabs } from "@/components/v2/standings-tabs";
 import { useDuels } from "@/components/v2/duels/use-duels";
 import { DrawBoard } from "@/components/v2/duels/draw-board";
 import { DuelCard } from "@/components/v2/duels/duel-card";
@@ -14,6 +15,7 @@ export default function DuelsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <StandingsTabs />
       <PageHeading kicker="FRIDAY" title="DUEL NIGHT" />
       {isLoading || !data ? (
         <LoadingBlock />

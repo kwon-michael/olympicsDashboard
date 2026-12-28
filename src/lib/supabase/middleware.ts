@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { canSignIn, canAccessAdminPath } from "@/lib/auth";
+import { canAccessAdminPath, canAccessCaptainPath } from "@/lib/auth";
 import type { UserRole } from "@/lib/types";
 
 export async function updateSession(request: NextRequest) {
@@ -40,7 +40,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Protected routes that require authentication
-  const protectedPaths = ["/captain", "/admin", "/setup-profile", "/set-password", "/reset-password"];
+  const protectedPaths = ["/play", "/captain", "/admin", "/setup-profile", "/set-password", "/reset-password"];
   const isProtected = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path)
   );
@@ -72,17 +72,16 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // The signed-in areas need an admin or captain account. Everyone else can
-    // hold an account but can't sign in and use them.
+    // The captain's screen and the control panel aren't for players, who are
+    // sent to the game.
     const role = profile?.role as UserRole | undefined;
-    const signedInPaths = ["/captain", "/admin"];
+    const staffPaths = ["/captain", "/admin"];
     if (
-      signedInPaths.some((path) => request.nextUrl.pathname.startsWith(path)) &&
-      !canSignIn(role)
+      staffPaths.some((path) => request.nextUrl.pathname.startsWith(path)) &&
+      !canAccessCaptainPath(role)
     ) {
       const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("error", "not_admin");
+      url.pathname = "/play";
       return NextResponse.redirect(url);
     }
 

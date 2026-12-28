@@ -7,7 +7,7 @@
 --
 -- Every table is prefixed `vo_` and none of them reference the 2026 tables, so
 -- the old event's data is left exactly as it was. The one shared table is
--- public.users: admins and captains sign in with the same accounts as before.
+-- public.users: players, admins and captains sign in with the same accounts as before.
 --
 -- The write model
 -- ---------------
@@ -70,6 +70,8 @@ CREATE TABLE IF NOT EXISTS public.vo_teams (
   sort_order INT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- The admin who looks after the team on match nights (e.g. "Derek").
+ALTER TABLE public.vo_teams ADD COLUMN IF NOT EXISTS manager TEXT;
 
 CREATE TABLE IF NOT EXISTS public.vo_players (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -292,6 +294,8 @@ CREATE TABLE IF NOT EXISTS public.vo_settings (
   updated_by UUID REFERENCES public.users(id) ON DELETE SET NULL
 );
 INSERT INTO public.vo_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+-- Torch Run hidden from everyone but admins.
+ALTER TABLE public.vo_settings ADD COLUMN IF NOT EXISTS torch_hidden BOOLEAN NOT NULL DEFAULT false;
 
 -- ----------------------------------------------------------------------------
 -- Audit log
@@ -435,5 +439,148 @@ CREATE POLICY vo_draft_secrets_read ON public.vo_draft_secrets FOR SELECT USING 
 );
 
 CREATE POLICY vo_audit_read ON public.vo_audit FOR SELECT USING (public.vo_is_admin());
+
+-- ----------------------------------------------------------------------------
+-- Torch Run, the prelim
+-- ----------------------------------------------------------------------------
+-- When Torch Run scores count. NULL = no limit on that side.
+ALTER TABLE public.vo_settings ADD COLUMN IF NOT EXISTS prelim_opens_at TIMESTAMPTZ;
+ALTER TABLE public.vo_settings ADD COLUMN IF NOT EXISTS prelim_closes_at TIMESTAMPTZ;
+
+-- One row per run. Written only by the server, which works the score out by
+-- playing the run back (src/lib/vo/actions/prelim.ts).
+CREATE TABLE IF NOT EXISTS public.vo_prelim_runs (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  -- The name at the time, since players can't read each other's accounts.
+  player_name TEXT NOT NULL,
+  -- Decides the whole course.
+  seed INT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  started_at TIMESTAMPTZ,
+  finished_at TIMESTAMPTZ,
+  score INT,
+  ticks INT,
+  embers INT,
+  -- Took longer than it should have: worth an admin's look.
+  flagged BOOLEAN NOT NULL DEFAULT false,
+  -- Taken off the leaderboard by an admin.
+  removed BOOLEAN NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS idx_vo_prelim_runs_user ON public.vo_prelim_runs(user_id, score DESC);
+
+ALTER TABLE public.vo_prelim_runs ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS vo_prelim_runs_read ON public.vo_prelim_runs;
+CREATE POLICY vo_prelim_runs_read ON public.vo_prelim_runs FOR SELECT TO authenticated USING (
+  (finished_at IS NOT NULL AND NOT removed)
+  OR user_id = auth.uid()
+  OR public.vo_is_admin()
+);
+
+-- Each player's best run, and how many they've had. Runs as whoever asks, so
+-- the policy above still applies.
+CREATE OR REPLACE VIEW public.vo_prelim_best WITH (security_invoker = true) AS
+  SELECT DISTINCT ON (user_id)
+    id, user_id, player_name, score, ticks, embers, flagged, finished_at,
+    COUNT(*) OVER (PARTITION BY user_id) AS runs
+  FROM public.vo_prelim_runs
+  WHERE finished_at IS NOT NULL AND NOT removed
+  ORDER BY user_id, score DESC, finished_at;
+
+-- Only removing a score goes in the audit log; the runs are their own record.
+DROP TRIGGER IF EXISTS vo_prelim_runs_audit ON public.vo_prelim_runs;
+CREATE TRIGGER vo_prelim_runs_audit AFTER UPDATE ON public.vo_prelim_runs
+  FOR EACH ROW WHEN (OLD.removed IS DISTINCT FROM NEW.removed)
+  EXECUTE FUNCTION public.vo_audit_row();
+
+DO $$ BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.vo_prelim_runs;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- Accounts, now that anyone can make one
+-- ----------------------------------------------------------------------------
+-- Every profile, email included, used to be readable by anyone. Now: your own,
+-- and all of them for admins.
+DROP POLICY IF EXISTS "Users can view all profiles" ON public.users;
+DROP POLICY IF EXISTS "Users can view own profile" ON public.users;
+CREATE POLICY "Users can view own profile" ON public.users
+  FOR SELECT USING (auth.uid() = id OR public.vo_is_admin());
+
+-- A profile somebody adds for themselves can only be a player's.
+DROP POLICY IF EXISTS "Users can insert own profile" ON public.users;
+CREATE POLICY "Users can insert own profile" ON public.users
+  FOR INSERT WITH CHECK (auth.uid() = id AND role = 'participant');
+
+-- Over the API, only an admin, or the server acting for one, may change a role.
+-- Already in place since 2026; put back here because open sign-up depends on
+-- it. The SQL editor has no claims and is let through: that's how a fresh
+-- database gets its first admin.
+CREATE OR REPLACE FUNCTION public.enforce_role_change()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_claims JSONB := NULLIF(current_setting('request.jwt.claims', true), '')::jsonb;
+BEGIN
+  IF NEW.role IS DISTINCT FROM OLD.role
+    AND v_claims IS NOT NULL
+    AND COALESCE(v_claims ->> 'role', '') <> 'service_role'
+    AND NOT public.vo_is_admin()
+  THEN
+    RAISE EXCEPTION 'Only admins can change user roles';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS trigger_enforce_role_change ON public.users;
+CREATE TRIGGER trigger_enforce_role_change BEFORE UPDATE ON public.users
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_role_change();
+
+-- Role changes go in the audit log.
+DROP TRIGGER IF EXISTS users_role_audit ON public.users;
+CREATE TRIGGER users_role_audit AFTER UPDATE ON public.users
+  FOR EACH ROW WHEN (OLD.role IS DISTINCT FROM NEW.role)
+  EXECUTE FUNCTION public.vo_audit_row();
+
+-- ----------------------------------------------------------------------------
+-- The Kahoot, for picking captains (also migrate_kahoot.sql)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.vo_kahoot (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  -- First name, plus a last initial where two share one.
+  name TEXT NOT NULL UNIQUE,
+  -- Their account, so their Torch Run best counts. NULL until an admin links it.
+  user_id UUID UNIQUE REFERENCES public.users(id) ON DELETE SET NULL,
+  -- NULL until it's entered.
+  score INT CHECK (score IS NULL OR score >= 0),
+  -- Said before the Kahoot that they don't want to be captain.
+  opted_out BOOLEAN NOT NULL DEFAULT false,
+  sort_order INT NOT NULL DEFAULT 0
+);
+
+ALTER TABLE public.vo_kahoot ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS vo_kahoot_admin ON public.vo_kahoot;
+CREATE POLICY vo_kahoot_admin ON public.vo_kahoot FOR ALL USING (public.vo_is_admin()) WITH CHECK (public.vo_is_admin());
+
+DROP TRIGGER IF EXISTS vo_kahoot_audit ON public.vo_kahoot;
+CREATE TRIGGER vo_kahoot_audit AFTER INSERT OR UPDATE OR DELETE ON public.vo_kahoot
+  FOR EACH ROW EXECUTE FUNCTION public.vo_audit_row();
+
+DO $$ BEGIN
+  ALTER PUBLICATION supabase_realtime ADD TABLE public.vo_kahoot;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- The players. Names already there are left alone.
+INSERT INTO public.vo_kahoot (name, sort_order) VALUES
+  ('Rouben', 1), ('Ryan', 2), ('Alec', 3), ('Leovico', 4), ('Daniel', 5),
+  ('Leanne', 6), ('Amir', 8), ('Jean-Luc', 9), ('Victoria', 10),
+  ('Tommy', 11), ('Cait', 12), ('Samuel', 13), ('Frank', 14), ('Fawad', 15),
+  ('Aaron', 16), ('Kristo', 17), ('Arian', 18), ('Jaiden', 19), ('Shyan', 20),
+  ('Dylan', 21), ('David', 22), ('Erol', 23), ('Becca', 24),
+  ('Jacob', 26), ('Quin', 27), ('Thomas', 28), ('Michael', 29), ('Aaran', 30), ('Stepan', 31)
+ON CONFLICT (name) DO NOTHING;
+
+-- No longer playing. Only if they have no score yet, so nothing entered is lost.
+DELETE FROM public.vo_kahoot WHERE name IN ('Ricky', 'Zahfir') AND score IS NULL;
 
 COMMIT;

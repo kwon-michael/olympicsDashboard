@@ -16,11 +16,16 @@ import type { VoEarner, VoGame } from "@/lib/vo/types";
 import {
   BLOCKS,
   BONUSES,
+  CAPTAINS_DRAFT,
   CONDUCT,
+  CONDUCT_NOTES,
   DUEL_FACTS,
   DUEL_STEPS,
   EVENT,
   FINALS,
+  FORMAT_NOTE,
+  SHORT_HANDED,
+  SHORT_TEAM,
   HEADLINE_POINTS,
   HOW_IT_WORKS,
   SCHEDULE,
@@ -31,17 +36,24 @@ function signed(n: number | undefined) {
   return n > 0 ? `+${n}` : `${n}`;
 }
 
+/** A section that folds away: click its title to close it, again to open it. */
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24">
-      <h2 className="mb-5 text-sm leading-none text-bone sm:text-lg">
-        <span className="text-signal-deep" aria-hidden>
-          &gt;{" "}
+    <details id={id} open className="group scroll-mt-24">
+      <summary className="mb-5 flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-sm leading-none text-bone sm:text-lg">
+          <span className="text-signal-deep" aria-hidden>
+            &gt;{" "}
+          </span>
+          {title}
+        </h2>
+        <span className="font-pixel ml-auto text-[8px] leading-none text-dust group-hover:text-signal sm:text-[9px]" aria-hidden>
+          <span className="group-open:hidden">▸ SHOW</span>
+          <span className="hidden group-open:inline">▾ HIDE</span>
         </span>
-        {title}
-      </h2>
+      </summary>
       {children}
-    </section>
+    </details>
   );
 }
 
@@ -66,7 +78,11 @@ export default function FormatPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <PageHeading kicker="EVENT FORMAT" title={EVENT.name} />
+      <PageHeading kicker="EVENT FORMAT" title={`${EVENT.name}*`}>
+        <p>
+          <span className="text-gold">*</span> {FORMAT_NOTE}
+        </p>
+      </PageHeading>
 
       <div className="flex flex-col gap-14">
         {/* Hero */}
@@ -149,6 +165,42 @@ export default function FormatPage() {
           </div>
         </Section>
 
+        {/* Captains and the draft */}
+        <Section id="draft" title="CAPTAINS + DRAFT">
+          <ul className="pixel-box m-1 space-y-3 bg-panel p-5 text-sm leading-relaxed text-dust">
+            {CAPTAINS_DRAFT.map((line) => (
+              <li key={line} className="flex gap-3">
+                <span className="text-signal-deep" aria-hidden>
+                  ▸
+                </span>
+                {line}
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        {/* A player short */}
+        <Section id="short" title="SHORT A PLAYER?">
+          <ul className="pixel-box m-1 mb-3 space-y-3 bg-panel p-5 text-sm leading-relaxed text-dust">
+            {SHORT_TEAM.map((line) => (
+              <li key={line} className="flex gap-3">
+                <span className="text-signal-deep" aria-hidden>
+                  ▸
+                </span>
+                {line}
+              </li>
+            ))}
+          </ul>
+          <div className="grid gap-2 md:grid-cols-3">
+            {SHORT_HANDED.map((s) => (
+              <div key={s.when} className="pixel-box m-1 bg-panel p-5">
+                <p className="font-pixel text-[10px] leading-none text-signal sm:text-xs">{s.when}</p>
+                <p className="mt-3 text-sm leading-relaxed text-dust">{s.body}</p>
+              </div>
+            ))}
+          </div>
+        </Section>
+
         {/* Blocks */}
         <Section id="blocks" title="THE BLOCKS">
           <div className="grid gap-2 md:grid-cols-3">
@@ -222,6 +274,16 @@ export default function FormatPage() {
               );
             })}
           </div>
+          <ul className="mt-4 space-y-2 text-sm leading-relaxed text-dust">
+            {CONDUCT_NOTES.map((line) => (
+              <li key={line} className="flex gap-3">
+                <span className="text-coral" aria-hidden>
+                  !
+                </span>
+                {line}
+              </li>
+            ))}
+          </ul>
           <p className="mt-4 text-xs text-dust">
             <Link href="/leaderboard" className="text-signal hover:underline">
               FULL POINTS LIST &gt;

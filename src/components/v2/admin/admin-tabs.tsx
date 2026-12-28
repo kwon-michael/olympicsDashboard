@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 /** The control panel's sections. Each phase adds its own. */
 const TABS = [
   { href: "/admin", label: "SETUP" },
+  { href: "/admin/users", label: "USERS" },
+  { href: "/admin/prelim", label: "PRELIM" },
+  { href: "/admin/schedule", label: "SCHEDULE" },
   { href: "/admin/points", label: "POINTS" },
   { href: "/admin/matches", label: "MATCHES" },
   { href: "/admin/duels", label: "DUELS" },

@@ -11,6 +11,7 @@
 // Ties are shown as ties: level teams share a rank. Breaking them is the
 // admin's job when seeds are locked, not the board's.
 
+import { StandingsTabs } from "@/components/v2/standings-tabs";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAppStore } from "@/lib/store";
@@ -45,6 +46,7 @@ export default function LeaderboardPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+      <StandingsTabs />
       <PageHeading kicker="LIVE STANDINGS" title="LEADERBOARD">
         Press a team to see its points.
       </PageHeading>

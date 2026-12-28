@@ -70,7 +70,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // The boot screen's script stamps data-booted on <html> before React loads,
+    // on purpose, so this element is let off the mismatch check.
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${oswald.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} ${pressStart.variable} antialiased`}
         suppressHydrationWarning

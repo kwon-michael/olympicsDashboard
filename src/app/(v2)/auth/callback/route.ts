@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { canSignIn, landingPath } from "@/lib/auth";
+import { canSignIn, landingPath, safeRedirect } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
 // Account setup/recovery redirects must stay reachable even for users who
@@ -10,8 +10,8 @@ const SETUP_REDIRECTS = ["/set-password", "/reset-password"];
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const redirectParam = searchParams.get("redirect");
-  let redirect = redirectParam || "/captain";
+  const redirectParam = safeRedirect(searchParams.get("redirect"));
+  let redirect = redirectParam || "/play";
 
   if (code) {
     const supabase = await createClient();

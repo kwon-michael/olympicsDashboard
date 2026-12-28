@@ -5,7 +5,7 @@ import {
   DEFAULT_TEMPLATES,
   PLACEHOLDER_TEAMS,
 } from "@/lib/vo/defaults";
-import { canAccessAdminPath, canSignIn, landingPath } from "@/lib/auth";
+import { canAccessAdminPath, canAccessCaptainPath, canSignIn, landingPath, safeRedirect } from "@/lib/auth";
 
 const template = (id: string) => {
   const t = DEFAULT_TEMPLATES.find((t) => t.id === id);
@@ -102,11 +102,11 @@ describe("placeholder teams", () => {
 });
 
 describe("sign-in roles", () => {
-  it("lets admins and captains in, and nobody else", () => {
-    expect(canSignIn("admin")).toBe(true);
-    expect(canSignIn("captain")).toBe(true);
-    expect(canSignIn("volunteer")).toBe(false);
-    expect(canSignIn("participant")).toBe(false);
+  it("lets every account in, but keeps players off the captain's screen", () => {
+    expect((["admin", "captain", "volunteer", "participant"] as const).every(canSignIn)).toBe(true);
+    expect((["admin", "captain"] as const).every(canAccessCaptainPath)).toBe(true);
+    expect((["volunteer", "participant"] as const).some(canAccessCaptainPath)).toBe(false);
+    expect(canAccessCaptainPath(null)).toBe(false);
     expect(canSignIn(null)).toBe(false);
   });
 
@@ -115,5 +115,13 @@ describe("sign-in roles", () => {
     expect(canAccessAdminPath("captain")).toBe(false);
     expect(landingPath("admin")).toBe("/admin");
     expect(landingPath("captain")).toBe("/captain");
+    expect(landingPath("participant")).toBe("/play");
+  });
+
+  it("only follows a redirect that stays on the site", () => {
+    expect(safeRedirect("/draft/1")).toBe("/draft/1");
+    for (const bad of [null, "", "https://evil.test", "//evil.test", "/\\evil.test", "@evil.test"]) {
+      expect(safeRedirect(bad)).toBe(null);
+    }
   });
 });

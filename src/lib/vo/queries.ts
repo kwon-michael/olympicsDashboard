@@ -7,8 +7,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { rows } from "@/lib/vo/live";
+import { rankPrelim, type PrelimBest, type RankedBest } from "@/lib/vo/prelim";
+import type { UserRole } from "@/lib/types";
 import type {
   VoBracketNode,
+  VoKahoot,
   VoDraft,
   VoDraftSecret,
   VoDraftTemplate,
@@ -18,6 +21,7 @@ import type {
   VoMatch,
   VoPlayer,
   VoPointsEntry,
+  VoPrelimRun,
   VoSettings,
   VoSpin,
   VoTable,
@@ -132,11 +136,72 @@ export async function fetchUserNames(
   return new Map(users.map((u) => [u.id, u.display_name]));
 }
 
+export interface Account {
+  id: string;
+  display_name: string;
+  email: string;
+  role: UserRole;
+  created_at: string;
+}
+
 export interface CaptainAccount {
   id: string;
   display_name: string;
   email: string;
   role: string;
+}
+
+/** The teams without their players. */
+export async function fetchTeamsOnly(supabase: SupabaseClient): Promise<VoTeam[]> {
+  return supabase.from("vo_teams").select("*").order("sort_order").then(rows<VoTeam[]>);
+}
+
+/** Every account. Only admins get more than their own back (RLS). */
+export async function fetchAccounts(supabase: SupabaseClient): Promise<Account[]> {
+  return supabase
+    .from("users")
+    .select("id, display_name, email, role, created_at")
+    .order("display_name")
+    .then(rows<Account[]>);
+}
+
+/** Torch Run: everyone's best, best first. Signed-in accounts only. */
+export const PRELIM = {
+  key: "prelim",
+  tables: ["vo_prelim_runs"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<RankedBest[]> {
+    return rankPrelim(await supabase.from("vo_prelim_best").select("*").then(rows<PrelimBest[]>));
+  },
+};
+
+/** The Kahoot list, in the order it was entered. Admins only (RLS). */
+export const KAHOOT = {
+  key: "kahoot",
+  tables: ["vo_kahoot"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<VoKahoot[]> {
+    return supabase.from("vo_kahoot").select("*").order("sort_order").then(rows<VoKahoot[]>);
+  },
+};
+
+/** One player's finished runs, best first, removed ones included. Admins only (RLS). */
+export async function fetchPlayerRuns(supabase: SupabaseClient, userId: string): Promise<VoPrelimRun[]> {
+  return supabase
+    .from("vo_prelim_runs")
+    .select("*")
+    .eq("user_id", userId)
+    .not("finished_at", "is", null)
+    .order("score", { ascending: false })
+    .then(rows<VoPrelimRun[]>);
+}
+
+/** Scores an admin took down. */
+export async function fetchRemovedRuns(supabase: SupabaseClient): Promise<VoPrelimRun[]> {
+  return supabase
+    .from("vo_prelim_runs")
+    .select("*")
+    .eq("removed", true)
+    .order("score", { ascending: false })
+    .then(rows<VoPrelimRun[]>);
 }
 
 /** Accounts that can be linked to a team as its captain. */

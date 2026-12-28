@@ -6,6 +6,7 @@
 // Public. Grouped by block, then round. A match with a draft links to its
 // board, where anyone can watch the picks, bans and spins as they happen.
 
+import { StandingsTabs } from "@/components/v2/standings-tabs";
 import { useMemo } from "react";
 import Link from "next/link";
 import { useLive } from "@/lib/vo/live";
@@ -27,6 +28,7 @@ export default function MatchesPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+      <StandingsTabs />
       <PageHeading kicker="SCHEDULE AND RESULTS" title="MATCHES" />
 
       {error && <Notice>Couldn&apos;t load the matches. Retrying when the connection comes back.</Notice>}

@@ -4,7 +4,9 @@ import { DateSlots } from "@/components/v2/date-slots";
 import { PixelIcon, type PixelSpriteName } from "@/components/v2/pixel-icons";
 import { ArcadeBackdrop } from "@/components/v2/arcade-backdrop";
 import { BootScreen } from "@/components/v2/boot-screen";
+import { PlayOnly } from "@/components/v2/play-only";
 import { PUBLIC_PAGES } from "@/lib/vo/nav";
+import { GENERAL_RULES } from "@/lib/vo/rules";
 
 // ============================================
 // The front door for the next event
@@ -73,11 +75,9 @@ const ATTRACT = [
 
 /** The stage select: the event's pages, with a sprite each. */
 const STAGE_SPRITES: Record<string, PixelSpriteName> = {
+  "/play": "runner",
   "/format": "info",
   "/leaderboard": "trophy",
-  "/matches": "swords",
-  "/duels": "burst",
-  "/bracket": "ship",
   "/teams": "users",
   "/games": "book",
   "/captain": "gamepad",
@@ -152,7 +152,10 @@ export default function NextHomePage() {
               stretch to the width of the screen, taking its background with
               it. */}
           <p className="font-pixel mx-auto mb-12 flex w-fit items-center gap-2.5 bg-void px-5 py-3 text-[9px] leading-none text-dust ring-2 ring-hairline ring-inset sm:text-[11px]">
-            <PixelIcon name="gamepad" className="h-3 w-4 text-signal sm:h-3.5 sm:w-5" />
+            <PixelIcon
+              name="gamepad"
+              className="h-3 w-4 text-signal sm:h-3.5 sm:w-5"
+            />
             THE NEXT ONE
           </p>
 
@@ -272,7 +275,10 @@ export default function NextHomePage() {
         <div className="pixel-box m-1 bg-panel">
           <div className="border-b-4 border-hairline p-4 sm:p-5">
             <p className="font-pixel mb-3 flex items-center gap-2 text-[7px] leading-none text-dust sm:text-[9px]">
-              <span className="inline-block h-1.5 w-1.5 bg-signal" aria-hidden />
+              <span
+                className="inline-block h-1.5 w-1.5 bg-signal"
+                aria-hidden
+              />
               3&ndash;9 JAN 2027
             </p>
             <h3 className="font-pixel text-[10px] leading-[1.6] text-bone sm:text-xs">
@@ -280,8 +286,8 @@ export default function NextHomePage() {
             </h3>
             <p className="mt-2.5 text-[11px] leading-relaxed text-dust/80 sm:text-xs">
               Six teams of five. Main games, squad games, Duel Night and a
-              double-elimination Finals Day, with every pick, ban and point
-              live on this site.
+              double-elimination Finals Day, with every pick, ban and point live
+              on this site.
             </p>
           </div>
 
@@ -289,28 +295,59 @@ export default function NextHomePage() {
               and the `>` is the cursor next to whichever entry you're on. */}
           <div className="grid grid-cols-2 gap-1 bg-hairline sm:grid-cols-3">
             {[...PUBLIC_PAGES, { href: "/captain", label: "CAPTAINS" }].map(
-              ({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="group font-pixel flex items-center gap-2.5 bg-panel px-2.5 py-3.5 text-[8px] leading-[1.5] text-dust hover:bg-signal hover:text-void sm:gap-2.5 sm:px-3 sm:py-3 sm:text-[9px]"
-                >
-                  <span
-                    className="hidden w-1.5 shrink-0 text-signal opacity-0 group-hover:text-void group-hover:opacity-100 sm:inline-block"
-                    aria-hidden
+              ({ href, label }) => {
+                const link = (
+                  <Link
+                    key={href}
+                    href={href}
+                    className="group font-pixel flex items-center gap-2.5 bg-panel px-2.5 py-3.5 text-[8px] leading-[1.5] text-dust hover:bg-signal hover:text-void sm:gap-2.5 sm:px-3 sm:py-3 sm:text-[9px]"
                   >
-                    &gt;
-                  </span>
-                  <PixelIcon
-                    name={STAGE_SPRITES[href] ?? "info"}
-                    className="h-3 w-3 shrink-0 text-dust/70 group-hover:text-void sm:h-3.5 sm:w-3.5"
-                  />
-                  <span className="min-w-0 break-words uppercase">{label}</span>
-                </Link>
-              )
+                    <span
+                      className="hidden w-1.5 shrink-0 text-signal opacity-0 group-hover:text-void group-hover:opacity-100 sm:inline-block"
+                      aria-hidden
+                    >
+                      &gt;
+                    </span>
+                    <PixelIcon
+                      name={STAGE_SPRITES[href] ?? "info"}
+                      className="h-3 w-3 shrink-0 text-dust/70 group-hover:text-void sm:h-3.5 sm:w-3.5"
+                    />
+                    <span className="min-w-0 break-words uppercase">
+                      {label}
+                    </span>
+                  </Link>
+                );
+                // PLAY drops out while an admin has Torch Run hidden.
+                return href === "/play" ? (
+                  <PlayOnly key={href}>{link}</PlayOnly>
+                ) : (
+                  link
+                );
+              },
             )}
           </div>
         </div>
+
+        {/* The rules for every match, whatever the game. */}
+        <h2 className="font-pixel mb-5 mt-12 flex items-center gap-2.5 text-[9px] leading-none text-dust sm:text-[11px]">
+          <span className="text-signal-deep" aria-hidden>
+            &gt;
+          </span>
+          HOUSE RULES
+        </h2>
+        <ol className="pixel-box m-1 space-y-2.5 bg-panel p-4 text-[11px] leading-relaxed text-dust sm:p-5 sm:text-xs">
+          {GENERAL_RULES.map((rule, i) => (
+            <li key={rule} className="flex gap-3">
+              <span
+                className="font-pixel shrink-0 pt-0.5 text-[8px] text-signal-deep"
+                aria-hidden
+              >
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              {rule}
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );

@@ -28,6 +28,8 @@ export interface VoTeam {
   seed_locked: boolean;
   sort_order: number;
   created_at: string;
+  /** The admin who looks after this team on match nights. Missing until migrate_schedule.sql runs. */
+  manager?: string | null;
 }
 
 export interface VoPlayer {
@@ -257,8 +259,39 @@ export interface VoSettings {
   id: 1;
   captains_frozen: boolean;
   freeze_reason: string | null;
+  /** When Torch Run scores count. Null = no limit on that side. */
+  prelim_opens_at: string | null;
+  prelim_closes_at: string | null;
+  /** Torch Run hidden from everyone but admins. Missing until migrate_torch_hidden.sql runs. */
+  torch_hidden?: boolean;
   updated_at: string;
   updated_by: string | null;
+}
+
+/** One run of Torch Run. Unfinished until finished_at is set. */
+/** A player's Kahoot score, for picking captains. Admins only. */
+export interface VoKahoot {
+  id: string;
+  name: string;
+  user_id: string | null;
+  score: number | null;
+  opted_out: boolean;
+  sort_order: number;
+}
+
+export interface VoPrelimRun {
+  id: string;
+  user_id: string;
+  player_name: string;
+  seed: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  score: number | null;
+  ticks: number | null;
+  embers: number | null;
+  flagged: boolean;
+  removed: boolean;
 }
 
 export interface VoAuditEntry {
@@ -292,4 +325,6 @@ export type VoTable =
   | "vo_spins"
   | "vo_bracket_nodes"
   | "vo_settings"
+  | "vo_prelim_runs"
+  | "vo_kahoot"
   | "vo_audit";

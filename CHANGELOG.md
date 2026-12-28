@@ -4,6 +4,69 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ---
 
+## v2.1 — Torch Run, the prelim game, and open sign-up
+
+- PRELIM tab: **HIDE FROM PLAYERS** takes Torch Run off the menus and shuts `/play` for everyone but admins; the
+  server refuses players' runs while it's hidden. Needs `migrate_torch_hidden.sql`.
+- Admin **SCHEDULE** tab: set each team's pool and managing admin, build the week's Block 1 and Block 2 matches
+  from the pools at chosen round times, and see every match by day and time with both teams' managers. Needs
+  `migrate_schedule.sql`.
+- /play: **Torch Run**, an original one-button runner for anyone with an account. Every death saves the score, which
+  the server works out by replaying the button presses. Live leaderboard with the top 6 marked.
+- Sign-up no longer asks for an access code, and every new account is a player. `ADMIN_SIGNUP_CODE` and
+  `CAPTAIN_SIGNUP_CODE` are unused and can be deleted.
+- /admin/users: every account. Make captains and admins, link captains to teams, remove accounts.
+- /admin/prelim: when scores count, the ranking, and removing scores: a player's best, any single run, all of a
+  player's runs, or the whole leaderboard (type RESET). Nothing is deleted; RESTORE / RESTORE ALL put them back.
+  Nobody is made captain automatically.
+- Accounts' emails can now only be read by their owner and admins.
+- STANDINGS now holds LEADERBOARD, MATCHES, DUELS and BRACKET as sub-tabs; the header menu drops those three.
+- /games: the rulebook is open. Rules for every match, then each game's format, how to win, its rules and its
+  bonus points (read live). The words live in `src/lib/vo/rules.ts`; the surprise Finals Day games stay locked.
+- Torch Run: flares fly in from the right (from 25s), with a blinking marker at the edge just before each one. Low
+  ones you jump; high ones fly at head height, so stay down. Later, a low one then a high one back to back.
+- Torch Run: the stone has normal and roughness maps. The torch, red-hot platforms, the coals in pits and flares in
+  flight light the track and walkways pixel by pixel: block edges catch the light, worn spots and flecks shine.
+- Check-in times: Discord 15 minutes before game time, the lobby 10 minutes before. Late is being in the game on time
+  but missing the check without telling anyone; tell an admin first and you might not lose points. On /format and the home page rules.
+- No short-handed penalty any more: matches start on time without waiting. Scoring says so, and that a player without
+  the game installed counts as a no-show for their team; the home page's house rules match. Run
+  `supabase/migrate_conduct.sql` to switch the penalty off on the live site.
+- /format: who goes short is offered to the captains in order (1st, then 2nd...), and falls to the 6th if nobody
+  takes it. The team with 4 picks a sub, an admin, or nobody for the main games. "All 30 of you" is now "all of you".
+- /format: SHORT A PLAYER? A team a player short gets a sub in the main games (an admin, or another team's player, who
+  earns their own team +1 plus the match's win or loss points); in squad games and duels one player goes twice. New
+  earner `b1_sub` (+1) for the sub's point.
+- /admin/prelim: the Kahoot. A list of the 30 players (first names) to enter Kahoot scores, link each to their account
+  and mark opt-outs, and a CAPTAINS ranking of Kahoot plus Torch Run best with the top 6 marked. Still nobody is made
+  captain automatically. Needs `supabase/migrate_kahoot.sql`.
+- /format: an asterisk on the title (the format can change at the admins' discretion) and a CAPTAINS + DRAFT section:
+  captains are the top 6 of Torch Run and Kahoot combined, opting out is before the Kahoot, admins fill any gaps, and
+  the draft has twists. Words live in `src/lib/vo/event-format.ts`.
+- /format: every section folds away. Click its title to hide it, again to show it.
+- /admin: the GAMES panel (turning games on and off) is gone from SETUP.
+- Fixed the hydration warning on every page: the boot screen marks `<html>` before React loads, on purpose.
+- Torch Run: an HDRI sky. Worked out in high dynamic range (moon with seas, stars of very different brightness, the
+  Milky Way with dust lanes, the city's warm glow on the horizon), bloomed, tone-mapped and dithered to pixel art. The
+  sky lights the stone too: cool light on what faces up, warm on what faces sideways, the moon glinting off polish.
+- Torch Run: ambient occlusion. Mortar and block edges sit in shadow and catch less light, hurdles and crates cast
+  contact shadows, your own shadow shrinks and fades as you jump, and the street darkens where the city meets it.
+- Torch Run looks more alive: drifting haze over the city, grainy worn stone on the track and walkways, a torch
+  that flickers, and ash and sparks in the air. All made from noise in code; looks only, scores unchanged. Reduced
+  motion keeps the textures and drops the flicker and drift.
+- Torch Run: long raised walkways (from 20s) and two-level towers (from 60s) over pits, with hurdles, gaps, red-hot
+  sections, columns and crates on them; more of them the longer you last. Levels are 40px apart, the game is taller,
+  and later stretches often follow on with barely a breather.
+- Torch Run is harder: it speeds up sooner, the torch burns faster, and combos are tighter and arrive earlier.
+- Torch Run: platform stretches with red-hot platforms (land on one and you're out), and embers sit higher, must be touched
+  and are spread thinner, so a torch can run out.
+- Torch Run: stars worth 100 points (no flame), on about 1 obstacle in 10 from 10 seconds in, always somewhere risky.
+- Torch Run: boosts (purple bolts) from 20 seconds in, rare. Each makes you 8% faster for the rest of the run and they
+  stack. They sit where an ordinary jump would take you.
+- Torch Run redrawn as pixel art: a night city with moon, skyline and bunting, stone track, hurdles, crates, hanging
+  columns, slab and red-hot platforms, coal pits. Arcade score readout and a segmented torch meter.
+- New SQL: supabase/migrate_torch_run.sql. Run it by hand, before telling people to sign up.
+
 ## v2.1 — The Virtualympics, phase 6: audit log, freeze and tests
 
 - /admin/audit: every write, newest first and live. Search, filter by who, open an entry for before and after.

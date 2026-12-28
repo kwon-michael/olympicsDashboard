@@ -32,15 +32,15 @@ const BLOCK1_GAMES: Seed<VoGame>[] = [
 const BLOCK2_GAMES: Seed<VoGame>[] = [
   { id: "rocket-league", name: "Rocket League", category: "block2", players_per_side: 3, install: "install", win_condition: "Most goals at full time.", active: true },
   { id: "bobble-league", name: "Bobble League", category: "block2", players_per_side: 5, install: "install", win_condition: "Most goals at full time.", active: true },
-  { id: "codenames", name: "Codenames (horsepaste)", category: "block2", players_per_side: 5, install: "browser", win_condition: "Find all your agents first.", active: true },
-  { id: "trackmania", name: "Trackmania", category: "block2", players_per_side: 5, install: "install", win_condition: "Best combined time.", active: true },
+  { id: "codenames", name: "Codenames (horsepaste)", category: "block2", players_per_side: 3, install: "browser", win_condition: "Find all your agents first.", active: true },
+  { id: "trackmania", name: "Trackmania", category: "block2", players_per_side: 2, install: "install", win_condition: "Higher combined points, first to 2 rounds.", active: true },
 ];
 
 const DUEL_GAMES: Seed<VoGame>[] = [
   { id: "battleship", name: "Battleship (bloob.io)", category: "duel", players_per_side: 1, install: "browser", win_condition: "Sink every ship.", active: true },
   { id: "colonist", name: "colonist.io", category: "duel", players_per_side: 1, install: "browser", win_condition: "First to the target victory points.", active: true },
   { id: "wordle", name: "Wordle Unlimited", category: "duel", players_per_side: 1, install: "browser", win_condition: "Fewer guesses wins.", active: true },
-  { id: "chess", name: "Chess (chess.com)", category: "duel", players_per_side: 1, install: "browser", win_condition: "Checkmate, or win on time.", active: true },
+  { id: "chess", name: "Chess (lichess)", category: "duel", players_per_side: 1, install: "browser", win_condition: "Checkmate, or win on time.", active: true },
   { id: "tetris", name: "Tetris (tetr.io)", category: "duel", players_per_side: 1, install: "browser", win_condition: "Last one standing.", active: true },
   { id: "typeracer", name: "TypeRacer", category: "duel", players_per_side: 1, install: "browser", win_condition: "Finish the race first.", active: true },
   { id: "osu", name: "Osu!", category: "duel", players_per_side: 1, install: "install", win_condition: "Highest score.", active: true },
@@ -81,6 +81,7 @@ export const DEFAULT_EARNERS: VoEarner[] = (
     { key: "ow_potg", label: "OW: Play of the Game", points: 2, block: "block1", per: "match" },
     { key: "ow_most_healing", label: "OW: most healing", points: 1, block: "block1", per: "match" },
     { key: "ow_most_damage", label: "OW: most damage", points: 1, block: "block1", per: "match" },
+    { key: "b1_sub", label: "Subbed in for a team a player short", points: 1, block: "block1", per: "match" },
     // Block 2
     { key: "b2_series_win", label: "Series win", points: 8, block: "block2", per: "match" },
     { key: "b2_game_win", label: "Each game won inside a series", points: 2, block: "block2", per: null },
@@ -101,7 +102,6 @@ export const DEFAULT_EARNERS: VoEarner[] = (
     { key: "c_checkin", label: "Daily check-in complete", points: 2, block: "conduct", per: "day" },
     { key: "c_installs", label: "Duel installs confirmed by Friday 6:00 PM", points: 2, block: "conduct", per: null },
     { key: "c_late", label: "Late to a match", points: -2, block: "conduct", per: "match" },
-    { key: "c_short", label: "Short-handed match", points: -3, block: "conduct", per: "match" },
     { key: "c_no_show", label: "No-show, no sub", points: -5, block: "conduct", per: "match" },
   ] satisfies Omit<VoEarner, "sort_order" | "active">[]
 ).map((e, i) => ({ ...e, active: true, sort_order: i + 1 }));

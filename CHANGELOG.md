@@ -6,6 +6,8 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ## v2.1 — Torch Run, the prelim game, and open sign-up
 
+- Sign-up now needs email confirmation: new accounts can't sign in until the emailed link is clicked. The sign-up
+  and login pages can send the link again. Needs "Confirm email" on in Supabase.
 - PRELIM tab: **HIDE FROM PLAYERS** takes Torch Run off the menus and shuts `/play` for everyone but admins; the
   server refuses players' runs while it's hidden. Needs `migrate_torch_hidden.sql`.
 - Admin **SCHEDULE** tab: set each team's pool and managing admin, build the week's Block 1 and Block 2 matches

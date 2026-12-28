@@ -2,15 +2,11 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-import { useAppStore } from "@/lib/store";
-import { landingPath } from "@/lib/auth";
+import { resendConfirmation } from "@/lib/supabase/confirm-email";
 import { AUTH_INPUT, AuthField, AuthScreen } from "@/components/v2/auth-screen";
 import { LoadingBlock, Notice, PixelButton, PixelInput } from "@/components/v2/ui";
-import { logActivity } from "@/lib/audit";
 
 function SignupForm() {
-  const { setUser } = useAppStore();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -18,6 +14,7 @@ function SignupForm() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,31 +56,12 @@ function SignupForm() {
       return;
     }
 
-    // Account exists and is confirmed — sign in immediately.
-    const supabase = createClient();
-    const { data: signInData, error: signInError } =
-      await supabase.auth.signInWithPassword({ email, password });
-
-    if (signInError || !signInData.user) {
-      // Account was created; fall back to the login page.
-      window.location.assign("/login");
-      return;
-    }
-
-    const { data: profile } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", signInData.user.id)
-      .single();
-
-    if (profile) setUser(profile);
-    logActivity(supabase, "sign_up", { method: "password" });
-
-    // Land straight on the right page — the account is created complete, so no
-    // profile-setup step. Full navigation so middleware sees the freshly-set
-    // auth cookies (see the note in login/page.tsx).
-    window.location.assign(landingPath(profile?.role));
+    // The account waits for the link in the confirmation email.
+    setSentTo(email.trim().toLowerCase());
+    setLoading(false);
   };
+
+  if (sentTo) return <CheckEmail email={sentTo} />;
 
   return (
     <AuthScreen
@@ -169,6 +147,45 @@ function SignupForm() {
           INSERT COIN &gt;
         </PixelButton>
       </form>
+    </AuthScreen>
+  );
+}
+
+/** After sign-up: the account waits for the link in the email. */
+function CheckEmail({ email }: { email: string }) {
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState("");
+  const resend = async () => {
+    setState("sending");
+    setError("");
+    const problem = await resendConfirmation(email);
+    if (problem) setError(problem);
+    setState(problem ? "idle" : "sent");
+  };
+  return (
+    <AuthScreen
+      kicker="ALMOST THERE"
+      title="CHECK YOUR EMAIL"
+      footer={
+        <>
+          Confirmed?{" "}
+          <Link href="/login" className="font-pixel text-[11px] text-signal hover:text-signal-bright">
+            SIGN IN &gt;
+          </Link>
+        </>
+      }
+    >
+      <div className="space-y-6">
+        <p className="text-sm leading-relaxed text-bone">
+          We sent a link to <span className="text-signal">{email}</span>. Click it to confirm your email, then sign in.
+          Can&apos;t find it? Check your spam.
+        </p>
+        {error && <Notice>{error}</Notice>}
+        {state === "sent" && <Notice tone="info">Sent again.</Notice>}
+        <PixelButton variant="ghost" loading={state === "sending"} className="w-full" onClick={resend}>
+          SEND IT AGAIN
+        </PixelButton>
+      </div>
     </AuthScreen>
   );
 }

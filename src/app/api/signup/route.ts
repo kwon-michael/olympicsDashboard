@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Creates a player account. Open to anyone: a player can only play Torch Run.
 // The role is never read from the request. Captains and admins are made by an
 // admin, on the control panel's USERS tab.
+//
+// The account goes through Supabase's normal sign-up, so it stays unconfirmed
+// until the link in the confirmation email is clicked; signing in is refused
+// until then. That needs "Confirm email" on in Supabase (Auth > Providers >
+// Email): if it's off, sign-up refuses rather than letting anyone in unconfirmed.
 const MAX_NAME = 40;
 
 export async function POST(request: Request) {
@@ -33,19 +39,49 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) {
+    return NextResponse.json({ error: "Sign-up isn't set up yet." }, { status: 500 });
+  }
+  // Implicit flow, so the email's link works on any device: it confirms the
+  // address, then lands on the login page.
+  const anon = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, flowType: "implicit" },
+  });
+  const origin = new URL(request.url).origin;
 
-  const { data, error: createError } = await supabase.auth.admin.createUser({
+  const { data, error: createError } = await anon.auth.signUp({
     email,
     password,
-    email_confirm: true,
+    options: { emailRedirectTo: `${origin}/login?confirmed=1` },
   });
 
   if (createError || !data.user) {
-    const message = createError?.message ?? "Could not create account.";
-    // Supabase returns a 422 for an already-registered email.
-    const status = createError?.status === 422 ? 409 : 400;
+    const status = createError?.status === 429 ? 429 : createError?.status === 422 ? 409 : 400;
+    const message =
+      status === 429
+        ? "Too many sign-ups right now. Try again in a few minutes."
+        : (createError?.message ?? "Could not create account.");
     return NextResponse.json({ error: message }, { status });
+  }
+
+  // An email that already has an account comes back with no identities (and
+  // no email is sent). Never touch that account's profile.
+  if (!data.user.identities || data.user.identities.length === 0) {
+    return NextResponse.json({ error: "That email already has an account. Sign in instead." }, { status: 409 });
+  }
+
+  const supabase = createAdminClient();
+
+  // A session straight away means Supabase didn't ask for confirmation.
+  if (data.session) {
+    await supabase.auth.admin.deleteUser(data.user.id);
+    console.error("signup: 'Confirm email' is off in Supabase, so sign-up is refused.");
+    return NextResponse.json(
+      { error: "Sign-up is paused while email confirmation is set up. Try again later." },
+      { status: 503 }
+    );
   }
 
   // The handle_new_user() trigger made the profile, as a participant. Add the
@@ -69,5 +105,5 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, confirm: true });
 }

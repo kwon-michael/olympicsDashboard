@@ -99,7 +99,11 @@ function TeamRow({ team }: { team: VoTeam }) {
           className="w-28"
           value={team.pool ?? ""}
           disabled={action.pending}
-          onChange={(e) => action.run((c) => updateTeam(team.id, { pool: (e.target.value || null) as Pool | null }, c))}
+          onChange={(e) => {
+            // Read now: the box snaps back while "are you sure?" is open.
+            const pool = (e.target.value || null) as Pool | null;
+            action.run((c) => updateTeam(team.id, { pool }, c));
+          }}
         >
           <option value="">NO POOL</option>
           <option value="A">POOL A</option>

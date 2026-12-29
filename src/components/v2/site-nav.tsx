@@ -54,7 +54,7 @@ export function SiteNav() {
           {p.label}
         </Link>
       ))}
-      {accounts.length > 0 ? (
+      {user ? (
         <>
           {accounts.map((account) => (
             <Link

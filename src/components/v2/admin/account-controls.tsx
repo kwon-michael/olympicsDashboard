@@ -38,7 +38,12 @@ export function AccountControls({ account, teams }: { account: Account; teams: V
           value={role}
           disabled={isMe || action.pending}
           title={isMe ? "Another admin has to change yours" : undefined}
-          onChange={(e) => run((confirm) => setUserRole(account.id, e.target.value as UserRole, confirm))}
+          onChange={(e) => {
+            // Read the choice now: by the time "are you sure?" is answered, the
+            // box has snapped back to the current role.
+            const next = e.target.value as UserRole;
+            run((confirm) => setUserRole(account.id, next, confirm));
+          }}
         >
           {ROLES.map((r) => (
             <option key={r} value={r}>

@@ -68,7 +68,9 @@ describe("block 1 results", () => {
 describe("bad results", () => {
   it("refuses a winner from outside the match, a gap, and too many games", () => {
     expect(seriesState("duel", ["someone"], A, B).problem).toMatch(/isn't one of the two teams/);
-    expect(seriesState("duel", [A, null, B], A, B).problem).toMatch(/Record game 2 before game 3/);
+    expect(seriesState("block2", [A, null, B], A, B).problem).toMatch(/Record game 2 before game 3/);
+    // Duels are played at once, so they can be called in any order.
+    expect(seriesState("duel", [A, null, B], A, B).problem).toBe(null);
     expect(seriesState("block1", [A, B], A, B).problem).toMatch(/at most 1 game/);
     expect(resultAwards("duel", [A, null, B, A, A], A, B, "x")).toEqual([]);
   });

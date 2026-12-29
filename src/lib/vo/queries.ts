@@ -11,7 +11,9 @@ import { rankPrelim, type PrelimBest, type RankedBest } from "@/lib/vo/prelim";
 import type { UserRole } from "@/lib/types";
 import type {
   VoBracketNode,
+  VoAdminDuty,
   VoKahoot,
+  VoPlanTask,
   VoDraft,
   VoDraftSecret,
   VoDraftTemplate,
@@ -171,6 +173,19 @@ export const PRELIM = {
   tables: ["vo_prelim_runs"] as VoTable[],
   async fetch(supabase: SupabaseClient): Promise<RankedBest[]> {
     return rankPrelim(await supabase.from("vo_prelim_best").select("*").then(rows<PrelimBest[]>));
+  },
+};
+
+/** The PLAN tab: who holds each admin duty, and the to-do list. Admins only (RLS). */
+export const PLAN = {
+  key: "plan",
+  tables: ["vo_admin_duties", "vo_plan_tasks"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<{ duties: VoAdminDuty[]; tasks: VoPlanTask[] }> {
+    const [duties, tasks] = await Promise.all([
+      supabase.from("vo_admin_duties").select("*").then(rows<VoAdminDuty[]>),
+      supabase.from("vo_plan_tasks").select("*").order("sort_order").order("created_at").then(rows<VoPlanTask[]>),
+    ]);
+    return { duties, tasks };
   },
 };
 

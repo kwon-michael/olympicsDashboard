@@ -6,6 +6,9 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ## v2.1 — Torch Run, the prelim game, and open sign-up
 
+- Admin **PLAN** tab: which admin is on logistics and which on broadcast + points, a duel tracker (who plays each
+  duel game, a button to call the winner, and who called it; the points follow once all five are in), and a to-do
+  list for the week. Duel games can now be recorded in any order. Needs `migrate_plan.sql`.
 - Sign-up now needs email confirmation: new accounts can't sign in until the emailed link is clicked. The sign-up
   and login pages can send the link again. Needs "Confirm email" on in Supabase.
 - PRELIM tab: **HIDE FROM PLAYERS** takes Torch Run off the menus and shuts `/play` for everyone but admins; the

@@ -6,16 +6,16 @@
 // Public. Each team's total and its points per block, recomputed from the
 // ledger every time an entry is added, edited or voided, on every screen at
 // once. Pressing a team opens its ledger: every entry, when, how much and why,
-// voided ones included (struck through, not counted).
+// except voided ones (they stay in the admin ledger).
 //
 // Ties are shown as ties: level teams share a rank. Breaking them is the
 // admin's job when seeds are locked, not the board's.
 
-import { StandingsTabs } from "@/components/v2/standings-tabs";
+import { StandingsPage } from "@/components/v2/standings-page";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAppStore } from "@/lib/store";
-import { LoadingBlock, Notice, PageHeading, TeamSwatch } from "@/components/v2/ui";
+import { LoadingBlock, Notice, TeamSwatch } from "@/components/v2/ui";
 import { useLive } from "@/lib/vo/live";
 import { LEDGER } from "@/lib/vo/queries";
 import { computeStandings, describeEntry, signed, type StandingRow } from "@/lib/vo/points";
@@ -45,11 +45,7 @@ export default function LeaderboardPage() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <StandingsTabs />
-      <PageHeading kicker="LIVE STANDINGS" title="LEADERBOARD">
-        Press a team to see its points.
-      </PageHeading>
+    <StandingsPage kicker="LIVE POINTS" title="LEADERBOARD" sub="Press a team to see where its points came from.">
 
       {/* Admins only: the way to the points form, from the page it feeds. */}
       {isAdmin && (
@@ -91,14 +87,14 @@ export default function LeaderboardPage() {
                 row={row}
                 open={open === row.team.id}
                 onToggle={() => setOpen(open === row.team.id ? null : row.team.id)}
-                entries={data!.entries.filter((e) => e.team_id === row.team.id)}
+                entries={data!.entries.filter((e) => e.team_id === row.team.id && !e.voided)}
                 labels={labels}
               />
             ))}
           </ol>
         </div>
       )}
-    </div>
+    </StandingsPage>
   );
 }
 

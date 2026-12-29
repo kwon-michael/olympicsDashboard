@@ -6,13 +6,13 @@
 // Public. Grouped by block, then round. A match with a draft links to its
 // board, where anyone can watch the picks, bans and spins as they happen.
 
-import { StandingsTabs } from "@/components/v2/standings-tabs";
+import { StandingsPage } from "@/components/v2/standings-page";
 import { useMemo } from "react";
 import Link from "next/link";
 import { useLive } from "@/lib/vo/live";
 import { MATCHES } from "@/lib/vo/queries";
 import { BLOCK_NAMES, MatchRow } from "@/components/v2/match-row";
-import { EmptyState, LoadingBlock, Notice, PageHeading } from "@/components/v2/ui";
+import { EmptyState, LoadingBlock, Notice } from "@/components/v2/ui";
 import type { MatchBlock } from "@/lib/vo/types";
 
 const ORDER: MatchBlock[] = ["block1", "block2", "duel", "finals"];
@@ -27,9 +27,7 @@ export default function MatchesPage() {
   })).filter((g) => g.matches.length > 0);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
-      <StandingsTabs />
-      <PageHeading kicker="SCHEDULE AND RESULTS" title="MATCHES" />
+    <StandingsPage kicker="MON – THU · BLOCKS 1 + 2" title="MATCHES" sub="Every match this week, and how it went.">
 
       {error && <Notice>Couldn&apos;t load the matches. Retrying when the connection comes back.</Notice>}
       {isLoading && <LoadingBlock />}
@@ -63,6 +61,6 @@ export default function MatchesPage() {
           </section>
         ))}
       </div>
-    </div>
+    </StandingsPage>
   );
 }

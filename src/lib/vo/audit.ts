@@ -120,6 +120,8 @@ const TABLES: Record<string, string> = {
   vo_settings: "SETTINGS",
   vo_prelim_runs: "TORCH RUN",
   vo_kahoot: "KAHOOT",
+  vo_admin_duties: "ADMIN DUTIES",
+  vo_plan_tasks: "PLAN",
   users: "ACCOUNT",
 };
 

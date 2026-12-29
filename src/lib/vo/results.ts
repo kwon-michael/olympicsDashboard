@@ -21,6 +21,14 @@ export interface MatchResultData {
   games?: (string | null)[];
   /** The save the result's points went in, so a correction can void it. */
   pointsBatchId?: string | null;
+  /** Who recorded each game's winner, and when, game 1 first. */
+  calls?: (GameCall | null)[];
+}
+
+export interface GameCall {
+  by: string;
+  name: string;
+  at: string;
 }
 
 export interface SeriesFormat {
@@ -85,7 +93,9 @@ export function seriesState(
       problem = `Game ${i + 1}'s winner isn't one of the two teams.`;
       return;
     }
-    if (gap) {
+    // Duels are all played at once, so they can come in any order; a series
+    // that can end early has to go in order.
+    if (gap && format.firstTo !== null) {
       problem = `Record game ${i} before game ${i + 1}.`;
       return;
     }
@@ -179,7 +189,37 @@ export function readResult(result: unknown): MatchResultData {
   return {
     games: Array.isArray(r.games) ? r.games.map((g) => (typeof g === "string" && g ? g : null)) : [],
     pointsBatchId: typeof r.pointsBatchId === "string" ? r.pointsBatchId : null,
+    ...(Array.isArray(r.calls) ? { calls: r.calls.map(readCall) } : {}),
   };
+}
+
+function readCall(c: unknown): GameCall | null {
+  if (!c || typeof c !== "object") return null;
+  const x = c as Record<string, unknown>;
+  return typeof x.by === "string" && typeof x.at === "string"
+    ? { by: x.by, name: typeof x.name === "string" ? x.name : "", at: x.at }
+    : null;
+}
+
+/**
+ * Who called each game after a save: a game whose winner changed is put down
+ * to `who` (or cleared, if it no longer has one); the rest keep their caller.
+ */
+export function nextCalls(
+  before: (string | null)[],
+  after: (string | null)[],
+  calls: (GameCall | null)[],
+  who: GameCall
+): (GameCall | null)[] {
+  const n = Math.max(after.length, calls.length);
+  const out: (GameCall | null)[] = [];
+  for (let i = 0; i < n; i++) {
+    const was = before[i] ?? null;
+    const now = after[i] ?? null;
+    out.push(!now ? null : now !== was ? who : (calls[i] ?? who));
+  }
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out;
 }
 
 /** Drop trailing empty games, so [A, null, null] is stored as [A]. */

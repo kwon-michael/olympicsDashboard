@@ -10,11 +10,12 @@
 // voided whole from the points ledger.
 
 import { randomUUID } from "node:crypto";
-import { ActionError, check, reader, requireAdmin, runAction, writer, type ActionResult } from "@/lib/vo/server";
+import { ActionError, check, reader, requireAdmin, runAction, writer, type ActionResult, type Actor } from "@/lib/vo/server";
 import { buildSteps, pickHigherSeed, playOrder, settleConditions } from "@/lib/vo/draft";
 import { computeStandings, resolvePointsInput } from "@/lib/vo/points";
 import {
   matchLabel,
+  nextCalls,
   readResult,
   resultAwards,
   seriesFormat,
@@ -228,89 +229,127 @@ export async function saveResult(
   winners: (string | null)[],
   confirm = false
 ): Promise<ActionResult<{ decided: boolean; entries: number }>> {
+  return runAction(async () => writeResult(await requireAdmin(), matchId, winners, confirm));
+}
+
+/**
+ * Call one duel game: the winning team (or null to clear it). Saved the same
+ * way as the whole result, so the points follow once all five are in, and
+ * each game remembers which admin called it.
+ */
+export async function declareDuelWinner(
+  matchId: string,
+  gameIndex: number,
+  winnerTeamId: string | null,
+  confirm = false
+): Promise<ActionResult<{ decided: boolean; entries: number }>> {
   return runAction(async () => {
     const actor = await requireAdmin();
-    const db = reader();
-    const match = check(await db.from("vo_matches").select("*").eq("id", matchId).maybeSingle()) as VoMatch | null;
+    const match = check(await reader().from("vo_matches").select("*").eq("id", matchId).maybeSingle()) as VoMatch | null;
     if (!match) throw new ActionError("That match no longer exists.", "conflict");
-    if (match.status === "cancelled") throw new ActionError("This match is cancelled.");
-    if (!match.team_a_id || !match.team_b_id) throw new ActionError("The match needs both teams first.");
-    if (!seriesFormat(match.block)) throw new ActionError("Finals Day results are entered on the bracket.");
+    if (match.block !== "duel") throw new ActionError("That isn't a duel.");
+    const format = seriesFormat("duel")!;
+    if (!Number.isInteger(gameIndex) || gameIndex < 0 || gameIndex >= format.games) {
+      throw new ActionError("That game isn't part of the duel.");
+    }
+    const games = [...(readResult(match.result).games ?? [])];
+    while (games.length <= gameIndex) games.push(null);
+    games[gameIndex] = winnerTeamId || null;
+    return writeResult(actor, matchId, games, confirm);
+  });
+}
 
-    const games = trimWinners((winners ?? []).map((w) => (typeof w === "string" && w ? w : null)));
-    const state = seriesState(match.block, games, match.team_a_id, match.team_b_id);
-    if (state.problem) throw new ActionError(state.problem);
+async function writeResult(
+  actor: Actor,
+  matchId: string,
+  winners: (string | null)[],
+  confirm: boolean
+): Promise<{ decided: boolean; entries: number }> {
+  const db = reader();
+  const match = check(await db.from("vo_matches").select("*").eq("id", matchId).maybeSingle()) as VoMatch | null;
+  if (!match) throw new ActionError("That match no longer exists.", "conflict");
+  if (match.status === "cancelled") throw new ActionError("This match is cancelled.");
+  if (!match.team_a_id || !match.team_b_id) throw new ActionError("The match needs both teams first.");
+  if (!seriesFormat(match.block)) throw new ActionError("Finals Day results are entered on the bracket.");
 
-    const previous = readResult(match.result);
-    const unchanged = JSON.stringify(trimWinners(previous.games ?? [])) === JSON.stringify(games);
-    if (unchanged && (!state.decided || previous.pointsBatchId)) return { decided: state.decided, entries: 0 };
-    if (previous.pointsBatchId && !confirm) {
-      throw new ActionError(
-        "This match's points are already on the leaderboard. Saving a new result voids them and adds the new ones. Go ahead?",
-        "needs_confirm"
+  const games = trimWinners((winners ?? []).map((w) => (typeof w === "string" && w ? w : null)));
+  const state = seriesState(match.block, games, match.team_a_id, match.team_b_id);
+  if (state.problem) throw new ActionError(state.problem);
+
+  const previous = readResult(match.result);
+  const unchanged = JSON.stringify(trimWinners(previous.games ?? [])) === JSON.stringify(games);
+  if (unchanged && (!state.decided || previous.pointsBatchId)) return { decided: state.decided, entries: 0 };
+  if (previous.pointsBatchId && !confirm) {
+    throw new ActionError(
+      "This match's points are already on the leaderboard. Saving a new result voids them and adds the new ones. Go ahead?",
+      "needs_confirm"
+    );
+  }
+
+  const [draft, earners, allGames] = await Promise.all([
+    db.from("vo_drafts").select("*").eq("match_id", matchId).maybeSingle().then(check) as Promise<VoDraft | null>,
+    db.from("vo_earners").select("*").then(check) as Promise<VoEarner[] | null>,
+    db.from("vo_games").select("id, name").then(check) as Promise<Pick<VoGame, "id" | "name">[] | null>,
+  ]);
+  const label = matchLabel(match);
+  const w = writer(actor, `Result: ${label}`);
+
+  // The points first, under a new save, so the match never points at a save
+  // that didn't land.
+  let batchId: string | null = null;
+  let entries = 0;
+  if (state.decided) {
+    const names = new Map((allGames ?? []).map((g) => [g.id, g.name]));
+    const order = draft ? playOrder(draft.steps) : [];
+    const gameName = (n: number) => names.get(order.find((p) => p.game === n)?.gameId ?? "") ?? null;
+    const awards = resultAwards(match.block, games, match.team_a_id, match.team_b_id, label, gameName);
+    const rows = awards.map((a) => {
+      const r = resolvePointsInput({ earnerKey: a.earnerKey, note: a.note }, earners ?? []);
+      if (!r.ok) throw new ActionError(`Can't score this result: ${r.error} Check the earners under SETUP.`);
+      return { ...r.values, team_id: a.teamId, match_id: matchId, created_by: actor.userId };
+    });
+    batchId = randomUUID();
+    check(await w.from("vo_points").insert(rows.map((r) => ({ ...r, batch_id: batchId }))));
+    entries = rows.length;
+  }
+
+  const status = state.decided ? "final" : games.length > 0 ? "live" : draft ? "drafting" : "scheduled";
+  const calls = nextCalls(trimWinners(previous.games ?? []), games, previous.calls ?? [], {
+    by: actor.userId,
+    name: actor.name,
+    at: new Date().toISOString(),
+  });
+  const update = await w
+    .from("vo_matches")
+    .update({
+      status,
+      score_a: games.length ? state.winsA : null,
+      score_b: games.length ? state.winsB : null,
+      winner_team_id: state.winner,
+      result: { ...match.result, games, pointsBatchId: batchId, calls },
+    })
+    .eq("id", matchId);
+  if (update.error) {
+    if (batchId) await voidBatch(w, batchId, actor.userId).catch(() => {});
+    check(update);
+  }
+  if (previous.pointsBatchId) await voidBatch(w, previous.pointsBatchId, actor.userId);
+
+  // A conditional step (Block 2's game 3) happens or not depending on the
+  // results, so the draft is brought up to date with them.
+  if (draft && draft.status !== "locked") {
+    const settled = settleConditions({ steps: draft.steps, current_step_index: draft.current_step_index }, games);
+    if (JSON.stringify(settled) !== JSON.stringify({ steps: draft.steps, current_step_index: draft.current_step_index })) {
+      check(
+        await w
+          .from("vo_drafts")
+          .update({ ...settled, version: draft.version + 1, updated_at: new Date().toISOString() })
+          .eq("id", draft.id)
+          .eq("version", draft.version)
       );
     }
-
-    const [draft, earners, allGames] = await Promise.all([
-      db.from("vo_drafts").select("*").eq("match_id", matchId).maybeSingle().then(check) as Promise<VoDraft | null>,
-      db.from("vo_earners").select("*").then(check) as Promise<VoEarner[] | null>,
-      db.from("vo_games").select("id, name").then(check) as Promise<Pick<VoGame, "id" | "name">[] | null>,
-    ]);
-    const label = matchLabel(match);
-    const w = writer(actor, `Result: ${label}`);
-
-    // The points first, under a new save, so the match never points at a save
-    // that didn't land.
-    let batchId: string | null = null;
-    let entries = 0;
-    if (state.decided) {
-      const names = new Map((allGames ?? []).map((g) => [g.id, g.name]));
-      const order = draft ? playOrder(draft.steps) : [];
-      const gameName = (n: number) => names.get(order.find((p) => p.game === n)?.gameId ?? "") ?? null;
-      const awards = resultAwards(match.block, games, match.team_a_id, match.team_b_id, label, gameName);
-      const rows = awards.map((a) => {
-        const r = resolvePointsInput({ earnerKey: a.earnerKey, note: a.note }, earners ?? []);
-        if (!r.ok) throw new ActionError(`Can't score this result: ${r.error} Check the earners under SETUP.`);
-        return { ...r.values, team_id: a.teamId, match_id: matchId, created_by: actor.userId };
-      });
-      batchId = randomUUID();
-      check(await w.from("vo_points").insert(rows.map((r) => ({ ...r, batch_id: batchId }))));
-      entries = rows.length;
-    }
-
-    const status = state.decided ? "final" : games.length > 0 ? "live" : draft ? "drafting" : "scheduled";
-    const update = await w
-      .from("vo_matches")
-      .update({
-        status,
-        score_a: games.length ? state.winsA : null,
-        score_b: games.length ? state.winsB : null,
-        winner_team_id: state.winner,
-        result: { ...match.result, games, pointsBatchId: batchId },
-      })
-      .eq("id", matchId);
-    if (update.error) {
-      if (batchId) await voidBatch(w, batchId, actor.userId).catch(() => {});
-      check(update);
-    }
-    if (previous.pointsBatchId) await voidBatch(w, previous.pointsBatchId, actor.userId);
-
-    // A conditional step (Block 2's game 3) happens or not depending on the
-    // results, so the draft is brought up to date with them.
-    if (draft && draft.status !== "locked") {
-      const settled = settleConditions({ steps: draft.steps, current_step_index: draft.current_step_index }, games);
-      if (JSON.stringify(settled) !== JSON.stringify({ steps: draft.steps, current_step_index: draft.current_step_index })) {
-        check(
-          await w
-            .from("vo_drafts")
-            .update({ ...settled, version: draft.version + 1, updated_at: new Date().toISOString() })
-            .eq("id", draft.id)
-            .eq("version", draft.version)
-        );
-      }
-    }
-    return { decided: state.decided, entries };
-  });
+  }
+  return { decided: state.decided, entries };
 }
 
 async function voidBatch(db: ReturnType<typeof writer>, batchId: string, userId: string) {

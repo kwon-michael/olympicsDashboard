@@ -269,6 +269,30 @@ export interface VoSettings {
 }
 
 /** One run of Torch Run. Unfinished until finished_at is set. */
+export type AdminDuty = "logistics" | "broadcast";
+
+/** Which admin holds a duty. Admins only. */
+export interface VoAdminDuty {
+  duty: AdminDuty;
+  user_id: string | null;
+  updated_at: string;
+}
+
+/** One thing to do on the PLAN tab. Admins only. */
+export interface VoPlanTask {
+  id: string;
+  key: string | null;
+  title: string;
+  duty: AdminDuty | "both" | null;
+  due: string | null;
+  done: boolean;
+  done_by: string | null;
+  done_by_name: string | null;
+  done_at: string | null;
+  sort_order: number;
+  created_at: string;
+}
+
 /** A player's Kahoot score, for picking captains. Admins only. */
 export interface VoKahoot {
   id: string;
@@ -327,4 +351,6 @@ export type VoTable =
   | "vo_settings"
   | "vo_prelim_runs"
   | "vo_kahoot"
+  | "vo_admin_duties"
+  | "vo_plan_tasks"
   | "vo_audit";

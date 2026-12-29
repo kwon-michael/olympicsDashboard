@@ -13,6 +13,7 @@ export type Result = { data: unknown; error: { message: string; code?: string } 
 const UNIQUE: Record<string, string[]> = {
   vo_draft_secrets: ["draft_id", "step_index", "team_id"],
   vo_lineups: ["draft_id", "team_id"],
+  vo_admin_duties: ["duty"],
 };
 
 export interface LoggedWrite {

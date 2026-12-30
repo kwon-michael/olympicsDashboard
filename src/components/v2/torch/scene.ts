@@ -470,8 +470,40 @@ function drawColumn(ctx: Ctx, x: number, w: number, bottom: number) {
   }
 }
 
-export function drawHazard(ctx: Ctx, kind: "low" | "tall" | "flyer", x: number, top: number, w: number, h: number, bottom: number) {
+const BRONZE = { light: "#E8B864", main: "#B07A34", deep: "#6E4A1C", dark: "#3A2610" };
+
+/** A pipe's body: bronze, lit down its left, banded every 10 pixels. */
+function pipeBody(ctx: Ctx, x: number, top: number, w: number, h: number) {
+  if (h <= 0) return;
+  px(ctx, BRONZE.main, x + 1, top, w - 2, h);
+  px(ctx, BRONZE.light, x + 2, top, 2, h);
+  px(ctx, BRONZE.deep, x + w - 4, top, 2, h);
+  px(ctx, BRONZE.dark, x + w - 2, top, 1, h);
+  for (let y = top + 4; y < top + h - 1; y += 10) px(ctx, BRONZE.deep, x + 1, y, w - 2, 1);
+}
+
+/** A brazier pillar up from the ground, coals glowing on its lip: jump over it, but not too high. */
+function drawPipe(ctx: Ctx, x: number, top: number, w: number, h: number) {
+  pipeBody(ctx, x, top + 4, w, h - 4);
+  px(ctx, BRONZE.dark, x - 2, top, w + 4, 5);
+  px(ctx, BRONZE.light, x - 1, top + 1, w + 2, 1);
+  px(ctx, BRONZE.main, x - 1, top + 2, w + 2, 2);
+  for (let i = 0; i < w; i += 3) px(ctx, i % 2 ? RED.light : "#F58A2E", x + i, top - 1, 2, 1);
+}
+
+/** A flue hanging from above, its mouth sooty: go under it. */
+function drawFlue(ctx: Ctx, x: number, w: number, bottom: number) {
+  pipeBody(ctx, x, 0, w, bottom - 4);
+  px(ctx, BRONZE.dark, x - 2, bottom - 5, w + 4, 5);
+  px(ctx, BRONZE.main, x - 1, bottom - 4, w + 2, 2);
+  px(ctx, BRONZE.light, x - 1, bottom - 4, w + 2, 1);
+  px(ctx, "#1A120A", x + 2, bottom - 1, w - 4, 1);
+}
+
+export function drawHazard(ctx: Ctx, kind: "low" | "tall" | "flyer" | "pipe" | "flue", x: number, top: number, w: number, h: number, bottom: number) {
   if (kind === "flyer") drawColumn(ctx, x, w, bottom);
+  else if (kind === "flue") drawFlue(ctx, x, w, bottom);
+  else if (kind === "pipe") drawPipe(ctx, x, top, w, h);
   else if (kind === "tall") drawCrates(ctx, x, top, w, h);
   else drawHurdle(ctx, x, top, w, h);
 }

@@ -64,6 +64,7 @@ export default function PlayPage() {
           <Notice tone="warn">Hidden from players. Only admins can see this page. Show it on the PRELIM tab.</Notice>
         )}
         <TorchRun best={mine?.score ?? 0} state={state} />
+        <HowToPlay />
 
         <Panel title="LEADERBOARD" actions={mine && <span className="font-pixel text-[10px] leading-none text-signal">YOU&apos;RE #{mine.rank}</span>}>
           {error ? (
@@ -78,6 +79,32 @@ export default function PlayPage() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** The basics, one line each. */
+const HOW_TO: [string, string, string][] = [
+  ["JUMP", "text-signal", "Space or tap. Hold to go higher."],
+  ["DUCK", "text-signal", "Ctrl, or the DUCK pad. In the air, it lunges you forward."],
+  ["EMBERS", "text-[#F58A2E]", "Grab them to keep your torch lit."],
+  ["STARS", "text-[#F2C14E]", "+120 points."],
+  ["BOLTS", "text-[#D58CF5]", "Faster for the rest of the run."],
+  ["MIRRORS", "text-[#5CD6F0]", "Flip the world for 10 seconds, or flip it back. Distance counts double while flipped."],
+  ["AVOID", "text-[#F07050]", "Walls, pits, pipes, flares and red-hot platforms. Platforms bump your head."],
+];
+
+function HowToPlay() {
+  return (
+    <Panel title="HOW TO PLAY">
+      <dl className="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[auto_1fr]">
+        {HOW_TO.map(([term, tone, text]) => (
+          <div key={term} className="contents">
+            <dt className={cn("font-pixel text-[10px] leading-5", tone)}>{term}</dt>
+            <dd className="mb-1 text-bone/90 sm:mb-0">{text}</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
   );
 }
 

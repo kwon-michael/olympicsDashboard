@@ -65,6 +65,16 @@ export class TorchSound {
   boost() {
     this.beep(200, 900, 0.25, 0.05);
   }
+  bump() {
+    this.beep(150, 90, 0.08, 0.05);
+  }
+  lunge() {
+    this.beep(500, 220, 0.14, 0.04);
+  }
+  mirror() {
+    this.beep(400, 1200, 0.15, 0.04);
+    this.beep(1200, 400, 0.15, 0.04, 0.15);
+  }
   lowFlame() {
     this.beep(180, 170, 0.07, 0.03);
   }

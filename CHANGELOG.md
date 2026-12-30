@@ -6,6 +6,16 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ## v2.1 — Torch Run, the prelim game, and open sign-up
 
+- Torch Run scoring: distance is worth 0.72x at the start and grows with the game's speed (about 2.3x by
+  2½ minutes), embers are 24 and stars 120. A great 2-minute run is about 35% of it plus a perfect Kahoot.
+- Torch Run: gaps too wide to jump, which need a lunge (from 40 s, on walkways from 60 s), and one with a column
+  over it to lunge under (from 70 s). Stars, bolts and mirrors turn up about twice as often (mirrors four times), and bolts and mirrors are drawn twice
+  the size with a bigger reach. A how-to-play box
+  sits under the game.
+- Torch Run: duck with Ctrl (or Down/S, or the DUCK pad on phones), and duck mid-air for a short lunge forward once a jump.
+  You bump your head on platforms now. New bronze pipes to jump through, from 30 s. New mirror pickup flips the
+  world for 10 s and counts distance double; another while flipped flips it back. Grabbing one clears the next 2 s of course. Button changes are now sent as tick x 2 + button, so runs from before
+  this replay differently: clear the leaderboard before scores open.
 - 27 players: the format page now says 3 teams of 4 and 3 of 5, and SHORT A PLAYER? explains how captains pick
   who goes short (in captain order until 3 teams have 4; leftovers go to the lowest captains, from the 6th).
 - New week: Fall Guys is out. Block 2 is now the duels (drawn Wed, played by Thu 11 PM) and Block 3 the squad games

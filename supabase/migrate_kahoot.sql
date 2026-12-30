@@ -36,16 +36,16 @@ END $$;
 
 -- The players. Names already there are left alone.
 INSERT INTO public.vo_kahoot (name, sort_order) VALUES
-  ('Rouben', 1), ('Ryan', 2), ('Alec', 3), ('Leovico', 4), ('Daniel', 5),
+  ('Rouben', 1), ('Alec', 3), ('Leovico', 4), ('Daniel', 5),
   ('Leanne', 6), ('Amir', 8), ('Jean-Luc', 9), ('Victoria', 10),
-  ('Tommy', 11), ('Cait', 12), ('Samuel', 13), ('Frank', 14), ('Fawad', 15),
+  ('Tommy', 11), ('Cait', 12), ('Samuel', 13), ('Frank', 14),
   ('Aaron', 16), ('Kristo', 17), ('Arian', 18), ('Jaiden', 19), ('Shyan', 20),
   ('Dylan', 21), ('David', 22), ('Erol', 23), ('Becca', 24),
   ('Jacob', 26), ('Quin', 27), ('Thomas', 28), ('Michael', 29), ('Aaran', 30), ('Stepan', 31)
 ON CONFLICT (name) DO NOTHING;
 
 -- No longer playing. Only if they have no score yet, so nothing entered is lost.
-DELETE FROM public.vo_kahoot WHERE name IN ('Ricky', 'Zahfir') AND score IS NULL;
+DELETE FROM public.vo_kahoot WHERE name IN ('Ricky', 'Zahfir', 'Ryan', 'Fawad') AND score IS NULL;
 
 COMMIT;
 

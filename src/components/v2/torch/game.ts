@@ -14,6 +14,8 @@ import {
   RUNNER_X,
   TICK_HZ,
   VIEW_W,
+  heightOf,
+  inputCode,
   newRun,
   platformTop,
   scoreOf,
@@ -46,7 +48,35 @@ const C = {
 };
 
 // b skin and kit, s singlet, d shorts, h headband, t torch.
-const INK: Record<string, string> = { b: C.bone, s: C.signal, d: C.signalDeep, h: C.danger, t: C.dust, g: C.gold, w: C.bone, p: C.boost, q: C.boostBright };
+const INK: Record<string, string> = { b: C.bone, s: C.signal, d: C.signalDeep, h: C.danger, t: C.dust, g: C.gold, w: C.bone, p: C.boost, q: C.boostBright, m: "#5CD6F0", n: "#E4FAFF" };
+/** A mirror: flips the world round. Icy blue, so it's nothing else. */
+const MIRROR = ["..m.....", ".mm.....", "mnmmmmm.", ".mm.....", ".....mm.", ".mmmmmnm", ".....mm.", "......m."];
+/** Ducked, 10 tall. */
+const CROUCH = [
+  "...hhhh.....",
+  ".h.bbbb..t..",
+  "...bbbb..t..",
+  "..ssssssbb..",
+  ".bsssssss...",
+  "b.ssssss....",
+  "..ddddd.....",
+  ".bb..bb.....",
+  "bb....bb....",
+  "b......bb...",
+];
+/** Mid-lunge: diving forward, torch out behind. */
+const LUNGE = [
+  ".........hhh..",
+  "t.......bbbb..",
+  "t.....ssbbbb..",
+  "bb.sssssssbb..",
+  "..bssssssss.b.",
+  "...dddddd...b.",
+  "..bb...bb.....",
+  ".bb.....bb....",
+  "bb.......b....",
+  "..............",
+];
 /** A boost: a bolt, in a colour nothing else uses. */
 const BOLT = ["....pp..", "...pp...", "..pqp...", ".pqqqqp.", "...pqp..", "...pp...", "..pp....", ".p......"];
 /** A star: points, no flame. */
@@ -89,7 +119,7 @@ interface Spark {
 
 
 interface Handlers {
-  onHud: (score: number, flame: number, boosts: number) => void;
+  onHud: (score: number, flame: number, boosts: number, mirror: number) => void;
   onDeath: (run: Run, inputs: number[]) => void;
 }
 
@@ -104,9 +134,14 @@ export class TorchGame {
   private running = false;
   private from = { x: 0, y: 0 };
   private held = false;
-  private wanted = false;
+  private crouch = false;
+  /** Where each button is now: jump, then duck. */
+  private wanted = [false, false];
   /** Button changes not yet given to a tick. One each, so a quick tap isn't lost. */
-  private queue: boolean[] = [];
+  private queue: { duck: boolean; down: boolean }[] = [];
+  /** 1 facing right, -1 mirrored, and in between while it flips. */
+  private face = 1;
+  private flipped: HTMLCanvasElement | null = null;
   private inputs: number[] = [];
 
   private backdrop = new Backdrop();
@@ -142,6 +177,8 @@ export class TorchGame {
     this.run = newRun(seed);
     this.from = { x: 0, y: 0 };
     this.held = false;
+    this.crouch = false;
+    this.face = 1;
     this.queue = [];
     this.inputs = [];
     this.sparks = [];
@@ -151,11 +188,12 @@ export class TorchGame {
     this.running = true;
   }
 
-  /** The button. The press that starts a run isn't part of it. */
-  press(down: boolean) {
-    if (down === this.wanted) return;
-    this.wanted = down;
-    if (this.running) this.queue.push(down);
+  /** A button: jump, or with `duck`, duck. The press that starts a run isn't part of it. */
+  press(down: boolean, duck = false) {
+    const i = duck ? 1 : 0;
+    if (down === this.wanted[i]) return;
+    this.wanted[i] = down;
+    if (this.running) this.queue.push({ duck, down });
   }
 
   private loop = (now: number) => {
@@ -170,7 +208,7 @@ export class TorchGame {
         this.owed -= TICK_MS;
         this.tick(quiet);
       }
-      this.handlers.onHud(scoreOf(this.run), this.run.flame / FLAME_MAX, this.run.boosts);
+      this.handlers.onHud(scoreOf(this.run), this.run.flame / FLAME_MAX, this.run.boosts, Math.ceil(this.run.mirror / TICK_HZ));
     }
     this.moveSparks(Math.min(passed / TICK_MS, 4));
     this.draw(this.running ? this.owed / TICK_MS : 1);
@@ -178,16 +216,23 @@ export class TorchGame {
 
   private tick(quiet: boolean) {
     const run = this.run;
-    while (this.queue.length) {
-      const next = this.queue.shift()!;
-      if (next === this.held) continue;
-      this.held = next;
-      this.inputs.push(run.tick + 1);
-      break;
-    }
-    const was = { grounded: run.grounded, embers: run.embers, stars: run.stars, boosts: run.boosts, vy: run.vy, buffer: run.buffer };
+    // At most one change of each button a tick, jump's code first.
+    const done = [false, false];
+    const codes: number[] = [];
+    this.queue = this.queue.filter(({ duck, down }) => {
+      const i = duck ? 1 : 0;
+      if (done[i]) return true;
+      if (down === (duck ? this.crouch : this.held)) return false;
+      done[i] = true;
+      if (duck) this.crouch = down;
+      else this.held = down;
+      codes.push(inputCode(run.tick + 1, duck));
+      return false;
+    });
+    this.inputs.push(...codes.sort((a, b) => a - b));
+    const was = { grounded: run.grounded, embers: run.embers, stars: run.stars, boosts: run.boosts, vy: run.vy, buffer: run.buffer, bumps: run.bumps, lunged: run.lunged, flips: run.flips };
     this.from = { x: run.x, y: run.y };
-    step(run, this.held);
+    step(run, this.held, this.crouch);
     if (quiet && !run.dead) return;
 
     if (run.vy > 4 && was.vy <= 4) {
@@ -195,6 +240,18 @@ export class TorchGame {
       this.burst(run.x + 4, 1, 4, C.dust, 0.6);
     }
     if (!was.grounded && run.grounded) this.burst(run.x + 5, 1, 4, C.dust, 0.7);
+    if (run.bumps > was.bumps) {
+      this.sound.bump();
+      this.burst(run.x + 5, run.y + heightOf(run), 6, C.dust, 0.8);
+    }
+    if (run.lunged && !was.lunged) {
+      this.sound.lunge();
+      this.burst(run.x, run.y + 6, 8, C.dust, 1);
+    }
+    if (run.flips > was.flips) {
+      this.sound.mirror();
+      this.burst(run.x + 6, run.y + 10, 18, INK.m, 2.4);
+    }
     if (run.boosts > was.boosts) {
       this.sound.boost();
       this.burst(run.x + 6, run.y + 10, 18, C.boost, 2.4);
@@ -259,13 +316,18 @@ export class TorchGame {
     this.ctx.fillRect(this.snap(x), this.snap(y), this.snap(w), this.snap(h));
   }
 
-  private sprite(rows: string[], x: number, y: number) {
+  private sprite(rows: string[], x: number, y: number, size = 1) {
     rows.forEach((row, dy) => {
       for (let dx = 0; dx < row.length; dx++) {
         const ink = INK[row[dx]];
-        if (ink) this.box(ink, x + dx, y + dy, 1, 1);
+        if (ink) this.box(ink, x + dx * size, y + dy * size, size, size);
       }
     });
+  }
+
+  /** A power-up, twice size, centred on where an 8-pixel pickup at (wx, height) would be. */
+  private powerUp(rows: string[], wx: number, height: number, cam: number, lift = 0) {
+    this.sprite(rows, Math.round(wx - cam) - 4, GROUND - height - 12 - lift, 2);
   }
 
   private draw(part: number) {
@@ -312,7 +374,11 @@ export class TorchGame {
     }
     for (const e of run.boosters) {
       const pulse = Math.floor(clock / 8) % 2;
-      this.sprite(BOLT, e.x - cam, GROUND - e.y - 8 - pulse);
+      this.powerUp(BOLT, e.x, e.y, cam, pulse);
+    }
+    for (const e of run.mirrors) {
+      const pulse = Math.floor(clock / 8) % 2;
+      this.powerUp(MIRROR, e.x, e.y, cam, pulse);
     }
     for (const e of run.bonuses) {
       const twinkle = Math.floor((clock + e.x) / 8) % 4 === 0;
@@ -326,6 +392,41 @@ export class TorchGame {
     }
     this.runner(x - cam, y, flame);
     for (const s of this.sparks) this.box(s.color, s.x - cam, GROUND - s.y, s.size, s.size);
+    this.mirrorView(run.mirror);
+  }
+
+  /**
+   * Mirrored: the whole picture flipped, so you run right to left. It turns
+   * over in a few frames rather than jumping. In its last 2 seconds it
+   * shimmers at the edges, so the flip back isn't a surprise.
+   */
+  private mirrorView(mirror: number) {
+    const target = mirror > 0 ? -1 : 1;
+    this.face = this.calm ? target : this.face + Math.max(-0.25, Math.min(0.25, target - this.face));
+    const ctx = this.ctx;
+    if (mirror > 0 && mirror < 2 * TICK_HZ && Math.floor(mirror / 8) % 2 === 0) {
+      ctx.fillStyle = INK.m;
+      ctx.fillRect(0, 0, VIEW_W, 1);
+      ctx.fillRect(0, VIEW_H - 1, VIEW_W, 1);
+    }
+    if (this.face === 1) return;
+    const { width, height } = this.canvas;
+    const copy = (this.flipped ??= document.createElement("canvas"));
+    if (copy.width !== width || copy.height !== height) {
+      copy.width = width;
+      copy.height = height;
+    }
+    const c = copy.getContext("2d")!;
+    c.clearRect(0, 0, width, height);
+    c.drawImage(this.canvas, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = C.void;
+    ctx.fillRect(0, 0, width, height);
+    // Squeezed to a sliver mid-turn, never quite to nothing.
+    const s = Math.abs(this.face) < 0.08 ? Math.sign(this.face || 1) * 0.08 : this.face;
+    ctx.setTransform(s, 0, 0, 1, ((1 - s) * width) / 2, 0);
+    ctx.drawImage(copy, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   /** Dark closing in round the torch, in chunky steps. */
@@ -398,8 +499,8 @@ export class TorchGame {
   private contacts(cam: number, clock: number, x: number, y: number) {
     const { run } = this;
     for (const h of run.hazards) {
-      if (h.kind === "flyer" || h.x - cam > VIEW_W || h.x + h.w - cam < 0) continue;
-      drawContact(this.ctx, Math.round(h.x - cam) - 1, GROUND - h.y - 2, h.w + 2, h.kind === "tall" ? 1 : 0.8);
+      if (h.kind === "flyer" || h.kind === "flue" || h.x - cam > VIEW_W || h.x + h.w - cam < 0) continue;
+      drawContact(this.ctx, Math.round(h.x - cam) - 1, GROUND - h.y - 2, h.w + 2, h.kind === "low" ? 0.8 : 1);
     }
     if (run.dead && run.dead !== "flame") return;
     const under = this.surfaceUnder(x, RUNNER_W, y, clock);
@@ -476,18 +577,24 @@ export class TorchGame {
   private runner(x: number, y: number, flame: number) {
     const { run } = this;
     const left = x - 1;
-    const top = GROUND - y - RUNNER_H;
+    const pose = run.lunge > 0 ? "lunge" : run.crouch && run.grounded ? "crouch" : "up";
+    const top = GROUND - y - (pose === "up" ? RUNNER_H : heightOf(run));
     if (!run.dead || run.dead === "flame") {
-      const legs = run.tick === 0 || run.dead ? LEGS.stand : run.grounded ? LEGS.run[Math.floor(run.x / 13) % 4] : LEGS.jump;
-      this.sprite(TORSO, left, top);
-      this.sprite(legs, left, top + TORSO.length);
+      if (pose === "lunge") this.sprite(LUNGE, left, top);
+      else if (pose === "crouch") this.sprite(CROUCH, left, top);
+      else {
+        const legs = run.tick === 0 || run.dead ? LEGS.stand : run.grounded ? LEGS.run[Math.floor(run.x / 13) % 4] : LEGS.jump;
+        this.sprite(TORSO, left, top);
+        this.sprite(legs, left, top + TORSO.length);
+      }
     }
     if (run.dead) return;
-    // The flame shrinks with what's left of it, and flickers.
+    // The flame shrinks with what's left of it, and flickers. Out behind you mid-lunge.
     const size = 3 + Math.ceil(flame * 6);
     const lean = Math.floor(performance.now() / 90) % 2;
-    this.box(C.flame, left + 9 - lean, top - size + 1, 4, size);
-    this.box(C.flame, left + 8 - lean, top - Math.ceil(size / 2) + 1, 6, Math.ceil(size / 2));
-    this.box(C.gold, left + 10 - lean, top - Math.ceil(size / 2) + 1, 2, Math.ceil(size / 2));
+    const fx = pose === "lunge" ? left - 9 : left;
+    this.box(C.flame, fx + 9 - lean, top - size + 1, 4, size);
+    this.box(C.flame, fx + 8 - lean, top - Math.ceil(size / 2) + 1, 6, Math.ceil(size / 2));
+    this.box(C.gold, fx + 10 - lean, top - Math.ceil(size / 2) + 1, 2, Math.ceil(size / 2));
   }
 }

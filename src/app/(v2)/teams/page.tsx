@@ -8,7 +8,8 @@
 import { PageHeading, Panel } from "@/components/v2/ui";
 
 const TEAMS = 6;
-const SLOTS = 5;
+/** Every team has 4 players, and 3 of the 6 get a 5th: who is decided at the draft. */
+const SLOTS = 4;
 
 export default function TeamsPage() {
   return (
@@ -17,13 +18,18 @@ export default function TeamsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: TEAMS }, (_, i) => (
-          <Panel key={i} title={<span className="text-dust">TEAM ?</span>}>
+          <Panel
+            key={i}
+            title={<span className="text-dust">TEAM ?</span>}
+            actions={<span className="font-pixel text-[9px] text-dust/70">4–5</span>}
+          >
             <ul className="space-y-1.5 text-sm" aria-label="Players to be drafted">
               {Array.from({ length: SLOTS }, (_, j) => (
                 <li key={j} className="font-pixel text-[10px] leading-relaxed text-dust/70">
                   ?
                 </li>
               ))}
+              <li className="font-pixel text-[10px] leading-relaxed text-dust/30">? · MAYBE</li>
             </ul>
           </Panel>
         ))}

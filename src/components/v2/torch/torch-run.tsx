@@ -61,6 +61,7 @@ export function TorchRun({ best, state }: { best: number; state: PrelimState }) 
   const zerosEl = useRef<HTMLSpanElement>(null);
   const lit = useRef(-1);
   const boostEl = useRef<HTMLSpanElement>(null);
+  const mirrorEl = useRef<HTMLSpanElement>(null);
   const game = useRef<TorchGame | null>(null);
   const sound = useRef<TorchSound | null>(null);
 
@@ -113,11 +114,12 @@ export function TorchRun({ best, state }: { best: number; state: PrelimState }) 
     const beeps = new TorchSound();
     sound.current = beeps;
     const g = new TorchGame(el, beeps, {
-      onHud: (score, flame, boosts) => {
+      onHud: (score, flame, boosts, mirror) => {
         const digits = String(score);
         if (scoreEl.current) scoreEl.current.textContent = digits;
         if (zerosEl.current) zerosEl.current.textContent = "0".repeat(Math.max(0, SCORE_DIGITS - digits.length));
         if (boostEl.current) boostEl.current.textContent = boosts ? `x${boosts}` : "";
+        if (mirrorEl.current) mirrorEl.current.textContent = mirror ? `MIRROR ${mirror}` : "";
         // The meter only repaints when a cell goes out.
         const cells = Math.ceil(flame * METER_CELLS);
         if (flameEl.current && cells !== lit.current) {
@@ -165,44 +167,66 @@ export function TorchRun({ best, state }: { best: number; state: PrelimState }) 
   }, [deal, getDeal, state]);
 
   const press = useCallback(
-    (down: boolean) => {
-      game.current?.press(down);
-      if (!down) return;
+    (down: boolean, duck = false) => {
+      game.current?.press(down, duck);
+      // Ducking doesn't start a run.
+      if (!down || duck) return;
       sound.current?.unlock();
       if (phase !== "running") start();
     },
     [phase, start]
   );
 
+  // Which finger is on which button, so lifting one lets go of only that one.
+  const fingers = useRef(new Map<number, boolean>());
+
   useEffect(() => {
+    // Ctrl is a game key here, so jump still works while it's held. Not W,
+    // though: Ctrl+W closes the tab.
     const isJump = (e: KeyboardEvent) =>
-      (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") && !e.ctrlKey && !e.metaKey && !e.altKey;
+      (e.code === "Space" || e.code === "ArrowUp" || (e.code === "KeyW" && !e.ctrlKey)) && !e.metaKey && !e.altKey;
+    const isDuck = (e: KeyboardEvent) =>
+      e.code === "ControlLeft" || e.code === "ControlRight" || e.code === "ArrowDown" || (e.code === "KeyS" && !e.ctrlKey && !e.metaKey);
     const down = (e: KeyboardEvent) => {
-      if (!isJump(e) || (e.target as HTMLElement).closest?.("button, a, input, select, textarea")) return;
+      const jump = isJump(e);
+      if ((!jump && !isDuck(e)) || (e.target as HTMLElement).closest?.("button, a, input, select, textarea")) return;
       e.preventDefault();
-      if (!e.repeat) press(true);
+      if (!e.repeat) press(true, !jump);
     };
-    const up = (e: KeyboardEvent) => isJump(e) && press(false);
-    const release = () => press(false);
+    const up = (e: KeyboardEvent) => {
+      if (isJump(e)) press(false);
+      else if (isDuck(e)) press(false, true);
+    };
+    const lift = (e: PointerEvent) => {
+      const duck = fingers.current.get(e.pointerId);
+      fingers.current.delete(e.pointerId);
+      press(false, duck ?? false);
+    };
+    const release = () => {
+      fingers.current.clear();
+      press(false);
+      press(false, true);
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
-    window.addEventListener("pointerup", release);
-    window.addEventListener("pointercancel", release);
+    window.addEventListener("pointerup", lift);
+    window.addEventListener("pointercancel", lift);
     window.addEventListener("blur", release);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
-      window.removeEventListener("pointerup", release);
-      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("pointerup", lift);
+      window.removeEventListener("pointercancel", lift);
       window.removeEventListener("blur", release);
     };
   }, [press]);
 
-  const onPointerDown = (e: React.PointerEvent) => {
+  const onPointerDown = (duck: boolean) => (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     // Otherwise a link that still has focus would keep the space bar.
     (document.activeElement as HTMLElement | null)?.blur?.();
-    press(true);
+    fingers.current.set(e.pointerId, duck);
+    press(true, duck);
   };
   const toggleMute = () => {
     sound.current?.setMuted(!muted);
@@ -223,6 +247,7 @@ export function TorchRun({ best, state }: { best: number; state: PrelimState }) 
             </span>
             <span ref={scoreEl}>0</span>
             <span ref={boostEl} className="ml-2 align-middle text-[9px] text-[#D58CF5] sm:text-[11px]" title="Boosts" />
+            <span ref={mirrorEl} className="ml-2 align-middle text-[9px] text-[#5CD6F0] sm:text-[11px]" title="Mirrored: distance counts double" />
           </p>
           <div className="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-auto sm:flex-1" role="img" aria-label="Torch">
             <PixelIcon name="flame" className="h-3.5 w-3.5 shrink-0 text-[#F58A2E]" />
@@ -242,13 +267,13 @@ export function TorchRun({ best, state }: { best: number; state: PrelimState }) 
 
         <div
           className="relative cursor-pointer touch-none select-none [-webkit-touch-callout:none]"
-          onPointerDown={onPointerDown}
+          onPointerDown={onPointerDown(false)}
           onContextMenu={(e) => e.preventDefault()}
         >
           <canvas
             ref={canvas}
             className="block aspect-[8/5] w-full [image-rendering:pixelated]"
-            aria-label="Torch Run: jump with a tap, a click or the space bar"
+            aria-label="Torch Run: jump with a tap, a click or the space bar, and duck with Ctrl"
           />
           {phase !== "running" && (
             <div className="font-pixel absolute inset-x-0 top-0 flex h-[70%] flex-col items-center justify-center gap-3 px-4 text-center [text-shadow:2px_2px_0_#050505,-1px_-1px_0_#050505] sm:gap-5">
@@ -264,6 +289,8 @@ export function TorchRun({ best, state }: { best: number; state: PrelimState }) 
                   <p className="text-[8px] leading-[1.9] text-dust sm:text-[11px]">
                     HOLD TO JUMP HIGHER
                     <br />
+                    CTRL TO DUCK, OR LUNGE IN THE AIR
+                    <br />
                     GRAB EMBERS OR YOUR TORCH GOES OUT
                   </p>
                 </>
@@ -277,16 +304,22 @@ export function TorchRun({ best, state }: { best: number; state: PrelimState }) 
         </div>
       </div>
 
-      {/* Somewhere to put a thumb that isn't over the game. */}
-      <div
-        className={cn(
-          "font-pixel m-1 hidden h-32 touch-none items-center justify-center bg-panel text-xs text-dust ring-2 ring-hairline select-none ring-inset",
-          "active:bg-signal active:text-void [-webkit-touch-callout:none] pointer-coarse:flex"
-        )}
-        onPointerDown={onPointerDown}
-        onContextMenu={(e) => e.preventDefault()}
-      >
-        {phase === "running" ? "JUMP" : "GO"}
+      {/* Somewhere to put your thumbs that isn't over the game. */}
+      <div className="hidden gap-0 pointer-coarse:flex">
+        {[true, false].map((duck) => (
+          <div
+            key={String(duck)}
+            className={cn(
+              "font-pixel m-1 flex h-32 touch-none items-center justify-center bg-panel text-xs text-dust ring-2 ring-hairline select-none ring-inset",
+              "active:bg-signal active:text-void [-webkit-touch-callout:none]",
+              duck ? "w-2/5" : "flex-1"
+            )}
+            onPointerDown={onPointerDown(duck)}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            {duck ? "DUCK" : phase === "running" ? "JUMP" : "GO"}
+          </div>
+        ))}
       </div>
     </div>
   );

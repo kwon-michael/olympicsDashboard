@@ -16,7 +16,7 @@ import { BLOCK_NAMES, MatchRow } from "@/components/v2/match-row";
 import { ResultEditor } from "@/components/v2/admin/result-editor";
 import { FieldLabel, LoadingBlock, Notice, Panel, PixelButton, PixelInput, PixelSelect } from "@/components/v2/ui";
 
-const BLOCKS: MatchBlock[] = ["block1", "block2", "duel"];
+const BLOCKS: MatchBlock[] = ["block1", "duel", "block2"];
 
 export function MatchesAdmin() {
   const { data, isLoading } = useLive(MATCHES.key, MATCHES.tables, MATCHES.fetch);

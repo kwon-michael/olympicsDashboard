@@ -30,7 +30,6 @@ const team = (n: number, pool: "A" | "B" | null = null) => ({
 });
 const starts = [
   { block: "block1" as const, round: 1, scheduledAt: "2027-01-05T00:30:00.000Z" },
-  { block: "block2" as const, round: 2, scheduledAt: "2027-01-08T02:00:00.000Z" },
 ];
 
 beforeEach(() => {
@@ -68,16 +67,8 @@ describe("planWeek", () => {
     for (const r of [1, 2, 3]) expect(b1.filter((m) => m.round === r)).toHaveLength(2);
   });
 
-  it("gives every team 2 different cross-pool opponents in Block 2, once a round", () => {
-    const b2 = plan.filter((m) => m.block === "block2");
-    expect(b2).toHaveLength(6);
-    for (const t of [...A, ...B]) {
-      const mine = b2.filter((m) => m.teamAId === t || m.teamBId === t);
-      expect(mine.map((m) => m.round).sort()).toEqual([1, 2]);
-      const opp = mine.map((m) => (m.teamAId === t ? m.teamBId : m.teamAId));
-      expect(new Set(opp).size).toBe(2);
-      expect(opp.every((o) => A.includes(t) !== A.includes(o))).toBe(true);
-    }
+  it("is Block 1 only: the duels and squad games come from the draw", () => {
+    expect(plan.every((m) => m.block === "block1")).toBe(true);
   });
 
   it("refuses pools that aren't 3 and 3", () => {
@@ -117,18 +108,18 @@ describe("the schedule actions", () => {
     expect(matches()).toHaveLength(0);
   });
 
-  it("creates all 12 matches with their round times, and skips them the second time", async () => {
+  it("creates all 6 Block 1 matches with their round times, and skips them the second time", async () => {
     await splitPools();
     const first = await createWeek(starts);
-    expect(first).toMatchObject({ ok: true, data: { created: 12, skipped: 0 } });
-    expect(matches()).toHaveLength(12);
+    expect(first).toMatchObject({ ok: true, data: { created: 6, skipped: 0 } });
+    expect(matches()).toHaveLength(6);
     const r1 = matches().filter((m) => m.block === "block1" && m.round === 1);
     expect(r1.every((m) => m.scheduled_at === "2027-01-05T00:30:00.000Z")).toBe(true);
     expect(matches().filter((m) => m.block === "block1" && m.round === 2).every((m) => m.scheduled_at === null)).toBe(
       true
     );
     const again = await createWeek(starts);
-    expect(again).toMatchObject({ ok: true, data: { created: 0, skipped: 12 } });
-    expect(matches()).toHaveLength(12);
+    expect(again).toMatchObject({ ok: true, data: { created: 0, skipped: 6 } });
+    expect(matches()).toHaveLength(6);
   });
 });

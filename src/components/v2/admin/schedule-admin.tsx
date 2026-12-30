@@ -4,11 +4,12 @@
 // The SCHEDULE tab: team managers, building the week, and the week by day
 // ============================================
 // Three panels. TEAMS sets each team's pool and the admin who manages it.
-// BUILD THE WEEK creates every Block 1 and Block 2 match from the pools at
-// the round times given. THE WEEK lists every match by day and time, with
+// BUILD BLOCK 1 creates every Block 1 match from the pools at the round
+// times given; the duels and squad games come from the draw (DUELS tab). THE WEEK lists every match by day and time, with
 // both teams' managers, and lets an admin move a start time.
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useLive } from "@/lib/vo/live";
 import { MATCHES } from "@/lib/vo/queries";
 import { useAction } from "@/lib/vo/use-action";
@@ -21,7 +22,9 @@ import { BLOCK_NAMES, StatusChip } from "@/components/v2/match-row";
 import { FieldLabel, LoadingBlock, Notice, Panel, PixelButton, PixelInput, PixelSelect, TeamSwatch } from "@/components/v2/ui";
 import { cn } from "@/lib/utils";
 
-const SHORT_BLOCK: Record<MatchBlock, string> = { block1: "B1", block2: "B2", duel: "DUEL", finals: "FINALS" };
+// Block 2 is the duels (stored as "duel"), Block 3 the squads ("block2"). A
+// duel's time is its draw, when both captains ban and pick.
+const SHORT_BLOCK: Record<MatchBlock, string> = { block1: "B1", block2: "B3", duel: "B2 DRAW", finals: "FINALS" };
 /** Blocks whose matches updateMatch can move. */
 const MOVABLE: MatchBlock[] = ["block1", "block2", "duel"];
 
@@ -128,7 +131,7 @@ function TeamRow({ team }: { team: VoTeam }) {
 // ---- Build the week ----
 
 function slotLabel(s: ScheduleSlot) {
-  return `${s.block === "block1" ? "BLOCK 1" : "BLOCK 2"} · ROUND ${s.round}`;
+  return `BLOCK 1 · ROUND ${s.round}`;
 }
 
 function BuildWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) {
@@ -140,7 +143,7 @@ function BuildWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) 
   const ready = poolA.length === 3 && poolB.length === 3;
   const name = (id: string) => teams.find((t) => t.id === id)?.name ?? "?";
   const plan = ready ? planWeek(poolA.map((t) => t.id), poolB.map((t) => t.id)) : [];
-  const existing = matches.filter((m) => (m.block === "block1" || m.block === "block2") && m.status !== "cancelled").length;
+  const existing = matches.filter((m) => m.block === "block1" && m.status !== "cancelled").length;
 
   const build = async () => {
     setDone(null);
@@ -156,7 +159,7 @@ function BuildWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) 
   };
 
   return (
-    <Panel title="BUILD THE WEEK">
+    <Panel title="BUILD BLOCK 1">
       {!ready ? (
         <Notice tone="info">Put 3 teams in each pool first. Pool A has {poolA.length}, Pool B has {poolB.length}.</Notice>
       ) : (
@@ -194,11 +197,17 @@ function BuildWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) 
             </PixelButton>
             {existing > 0 && (
               <span className="text-xs text-dust">
-                {existing} Block 1/2 match{existing === 1 ? " is" : "es are"} already made. Those pairings get skipped.
+                {existing} Block 1 match{existing === 1 ? " is" : "es are"} already made. Those pairings get skipped.
               </span>
             )}
           </div>
-          <p className="text-xs text-dust">Block 2 leaves out one pairing per team. The duel draw gives each team that one.</p>
+          <p className="text-xs text-dust">
+            Duels (Wed–Thu) and squad games (Fri) come from the draw, on the{" "}
+            <Link href="/admin/duels" className="text-signal hover:underline">
+              DUELS
+            </Link>{" "}
+            tab.
+          </p>
           {done && <Notice tone="info" onDismiss={() => setDone(null)}>{done}</Notice>}
           {action.error && <Notice onDismiss={action.clearError}>{action.error}</Notice>}
         </div>

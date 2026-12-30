@@ -10,10 +10,16 @@ export type GameCategory = "block1" | "block2" | "duel" | "finals";
 export type InstallType = "browser" | "discord" | "install" | "switch";
 export type PointsBlock = "block1" | "block2" | "block3" | "conduct";
 
+/**
+ * The blocks in the order they're played. The keys are older than the week's
+ * current order: "block3" holds the duels (now Block 2, Wed–Thu) and "block2"
+ * the squad games (now Block 3, Fri). Only the labels moved, so nothing
+ * stored had to change.
+ */
 export const POINTS_BLOCKS: { key: PointsBlock; label: string }[] = [
   { key: "block1", label: "Block 1" },
-  { key: "block2", label: "Block 2" },
-  { key: "block3", label: "Block 3" },
+  { key: "block3", label: "Block 2: Duels" },
+  { key: "block2", label: "Block 3: Squads" },
   { key: "conduct", label: "Conduct" },
 ];
 

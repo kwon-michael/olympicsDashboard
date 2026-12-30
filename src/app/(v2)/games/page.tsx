@@ -12,13 +12,13 @@ import { PixelIcon } from "@/components/v2/pixel-icons";
 import { PageHeading, Panel } from "@/components/v2/ui";
 import { useLive } from "@/lib/vo/live";
 import { EVENT_INFO } from "@/lib/vo/queries";
-import { FALL_GUYS, RULES, type GameRules } from "@/lib/vo/rules";
+import { RULES, type GameRules } from "@/lib/vo/rules";
 import type { GameCategory, VoEarner } from "@/lib/vo/types";
 
 const SHELVES: { category: GameCategory; label: string }[] = [
   { category: "block1", label: "BLOCK 1 · MAIN GAMES" },
-  { category: "block2", label: "BLOCK 2 · SQUAD GAMES" },
-  { category: "duel", label: "BLOCK 3 · DUELS + FALL GUYS" },
+  { category: "duel", label: "BLOCK 2 · DUELS" },
+  { category: "block2", label: "BLOCK 3 · SQUAD GAMES" },
   { category: "finals", label: "FINALS DAY" },
 ];
 
@@ -89,7 +89,6 @@ export default function GamesPage() {
     const list: Cartridge[] = games
       .filter((g) => g.category === category && (category !== "finals" || g.id === "jeopardy"))
       .map((g) => ({ id: g.id, name: g.name, rules: RULES[g.id] ?? null }));
-    if (category === "duel") list.push({ id: "fall-guys", name: FALL_GUYS.name, rules: FALL_GUYS });
     // The surprise finals games aren't readable by the public, so they're
     // drawn as ??? whether or not the rows came back.
     if (category === "finals") return [...[1, 2, 3].map((n) => ({ id: `surprise-${n}`, name: "???", mystery: true as const })), ...list];

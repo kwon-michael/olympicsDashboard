@@ -292,7 +292,7 @@ export default function FormatPage() {
         </Section>
 
         {/* Duel night */}
-        <Section id="duels" title="DUEL NIGHT">
+        <Section id="duels" title="DUELS">
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {DUEL_STEPS.map((s) => (
               <div key={s.title} className="pixel-box m-1 flex flex-col items-center bg-panel p-4 text-center">
@@ -314,7 +314,8 @@ export default function FormatPage() {
               <p className="mt-3 text-xs tracking-widest text-dust">PER WIN</p>
             </div>
           </div>
-          <p className="mt-5 text-sm text-dust">{DUEL_FACTS.lineups}</p>
+          <p className="mt-5 text-sm text-dust">{DUEL_FACTS.drawTime}</p>
+          <p className="mt-2 text-sm text-dust">{DUEL_FACTS.lineups}</p>
           <p className="font-pixel mb-3 mt-6 text-[8px] leading-none text-beacon-bright">
             THE POOL · {duelPool.length} GAMES
           </p>
@@ -325,7 +326,6 @@ export default function FormatPage() {
           </div>
           <div className="pixel-box m-1 mt-5 flex flex-wrap items-center justify-between gap-2 bg-navy px-4 py-3">
             <span className="font-pixel text-[10px] leading-none text-bone">{DUEL_FACTS.draw}</span>
-            <span className="text-sm tracking-widest text-bone">{DUEL_FACTS.install}</span>
           </div>
         </Section>
 

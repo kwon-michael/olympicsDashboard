@@ -70,7 +70,7 @@ const ATTRACT = [
   "NEXT EVENT 3 JAN 2027",
   "A CASUALYMPICS SPINOFF",
   "THIS ONE IS GAMING THEMED",
-  "SIX TEAMS THIRTY PLAYERS",
+  "SIX TEAMS TWENTY-SEVEN PLAYERS",
 ];
 
 /** The stage select: the event's pages, with a sprite each. */

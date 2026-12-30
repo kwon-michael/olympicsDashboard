@@ -14,6 +14,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { DuelView } from "@/components/v2/duels/duel-view";
 import { PHASE_LABEL } from "@/components/v2/duels/duel-view";
 import { TeamSwatch } from "@/components/v2/ui";
+import { formatWhen } from "@/lib/vo/format";
 import { cn } from "@/lib/utils";
 
 const FRESH_MS = 30_000;
@@ -37,7 +38,13 @@ export function DuelCard({ view, title }: { view: DuelView; title?: string }) {
   return (
     <section className="pixel-box m-1 bg-panel">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b-4 border-hairline px-4 py-3">
-        <p className="font-pixel text-[9px] leading-none text-dust">{title ?? "DUEL"}</p>
+        <p className="font-pixel text-[9px] leading-none text-dust">
+          {title ?? "DUEL"}
+          {/* The match's time is its draw: both captains ban and pick then. */}
+          <span className="ml-3 text-bone">
+            DRAW {view.match.scheduled_at ? formatWhen(view.match.scheduled_at).toUpperCase() : "TIME TBC"}
+          </span>
+        </p>
         <div className="flex items-center gap-3">
           <span
             className={cn(

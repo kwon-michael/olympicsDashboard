@@ -15,7 +15,7 @@ import { BLOCK_NAMES, MatchRow } from "@/components/v2/match-row";
 import { EmptyState, LoadingBlock, Notice } from "@/components/v2/ui";
 import type { MatchBlock } from "@/lib/vo/types";
 
-const ORDER: MatchBlock[] = ["block1", "block2", "duel", "finals"];
+const ORDER: MatchBlock[] = ["block1", "duel", "block2", "finals"];
 
 export default function MatchesPage() {
   const { data, isLoading, error } = useLive(MATCHES.key, MATCHES.tables, MATCHES.fetch);
@@ -27,7 +27,7 @@ export default function MatchesPage() {
   })).filter((g) => g.matches.length > 0);
 
   return (
-    <StandingsPage kicker="MON – THU · BLOCKS 1 + 2" title="MATCHES" sub="Every match this week, and how it went.">
+    <StandingsPage kicker="MON, TUE + FRI · BLOCKS 1 + 3" title="MATCHES" sub="Every match this week, and how it went.">
 
       {error && <Notice>Couldn&apos;t load the matches. Retrying when the connection comes back.</Notice>}
       {isLoading && <LoadingBlock />}

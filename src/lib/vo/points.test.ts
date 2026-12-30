@@ -76,10 +76,10 @@ describe("resolvePointsInput", () => {
   });
 
   it("multiplies by quantity and records it in the note", () => {
-    const r = resolvePointsInput({ earnerKey: "fg_qualify_r1", quantity: 4, note: "Show 2" }, DEFAULT_EARNERS);
+    const r = resolvePointsInput({ earnerKey: "duel_win", quantity: 4, note: "Night 1" }, DEFAULT_EARNERS);
     expect(r).toEqual({
       ok: true,
-      values: { amount: 4, block: "block3", earner_key: "fg_qualify_r1", note: "x4 Show 2" },
+      values: { amount: 12, block: "block3", earner_key: "duel_win", note: "x4 Night 1" },
     });
   });
 

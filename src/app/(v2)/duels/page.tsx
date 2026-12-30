@@ -14,7 +14,7 @@ export default function DuelsPage() {
   const { data, views, isLoading } = useDuels();
 
   return (
-    <StandingsPage kicker="FRI · DUEL NIGHT" title="DUELS" sub="Friday's 1v1s. The pairings are drawn live on Wednesday.">
+    <StandingsPage kicker="WED – THU · BLOCK 2" title="DUELS" sub="Drawn live on Wednesday. Play yours by Thursday at 11 PM.">
       {isLoading || !data ? (
         <LoadingBlock />
       ) : (

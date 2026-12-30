@@ -6,6 +6,8 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ## v2.1 — Torch Run, the prelim game, and open sign-up
 
+- Trackmania is out: Block 2 is Rocket League, Bobble League and Codenames, and the fastest-lap bonus is gone. Chess
+  is renamed Chess (lichess). See `migrate_no_trackmania.sql`.
 - Admin **PLAN** tab: which admin is on logistics and which on broadcast + points, a duel tracker (who plays each
   duel game, a button to call the winner, and who called it; the points follow once all five are in), and a to-do
   list for the week. Duel games can now be recorded in any order. Needs `migrate_plan.sql`.

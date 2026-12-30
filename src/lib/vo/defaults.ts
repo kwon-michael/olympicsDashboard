@@ -33,7 +33,6 @@ const BLOCK2_GAMES: Seed<VoGame>[] = [
   { id: "rocket-league", name: "Rocket League", category: "block2", players_per_side: 3, install: "install", win_condition: "Most goals at full time.", active: true },
   { id: "bobble-league", name: "Bobble League", category: "block2", players_per_side: 5, install: "install", win_condition: "Most goals at full time.", active: true },
   { id: "codenames", name: "Codenames (horsepaste)", category: "block2", players_per_side: 3, install: "browser", win_condition: "Find all your agents first.", active: true },
-  { id: "trackmania", name: "Trackmania", category: "block2", players_per_side: 2, install: "install", win_condition: "Higher combined points, first to 2 rounds.", active: true },
 ];
 
 const DUEL_GAMES: Seed<VoGame>[] = [
@@ -86,7 +85,6 @@ export const DEFAULT_EARNERS: VoEarner[] = (
     { key: "b2_series_win", label: "Series win", points: 8, block: "block2", per: "match" },
     { key: "b2_game_win", label: "Each game won inside a series", points: 2, block: "block2", per: null },
     { key: "b2_sweep", label: "Series sweep (2-0)", points: 2, block: "block2", per: "match" },
-    { key: "tm_fastest_lap", label: "Trackmania fastest lap of the block", points: 3, block: "block2", per: null },
     // Block 3: Duel Night and Fall Guys
     { key: "duel_win", label: "Each duel won", points: 3, block: "block3", per: null },
     { key: "duel_series_win", label: "Duel series win (3+ duels)", points: 6, block: "block3", per: "match" },

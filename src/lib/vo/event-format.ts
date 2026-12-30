@@ -136,7 +136,7 @@ export const BLOCKS: BlockInfo[] = [
     title: "SQUAD GAMES",
     when: "THU 7",
     format: "BEST OF 3",
-    body: "You face 2 teams from the other pool. Higher seed picks game 1, lower seed picks game 2, and if it's 1-1, game 3 is up to luck.",
+    body: "You face 2 teams from the other pool. Higher seed picks game 1, lower seed picks game 2, and if it's 1-1, game 3 is the one nobody picked.",
     sprite: "gamepad",
     category: "block2",
     points: [
@@ -172,7 +172,6 @@ export const HEADLINE_POINTS: { label: string; key: string }[] = [
 export const BONUSES: { label: string; keys: string[] }[] = [
   { label: "FALL GUYS CROWN", keys: ["fg_crown"] },
   { label: "ACE OR PENTAKILL", keys: ["val_ace", "lol_pentakill"] },
-  { label: "FASTEST LAP", keys: ["tm_fastest_lap"] },
   { label: "MVP OR POTG", keys: ["val_mvp", "ow_potg"] },
   { label: "EACH GAME WON", keys: ["b2_game_win"] },
   { label: "2-0 SWEEP", keys: ["b2_sweep"] },

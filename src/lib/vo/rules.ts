@@ -97,18 +97,6 @@ export const RULES: Record<string, GameRules> = {
       "An admin may pick which team is red and which is blue.",
     ],
   },
-  trackmania: {
-    format: "2V2 · RED VS BLUE · FIRST TO 2 ROUNDS",
-    win: "Higher combined score wins the round. First team to 2 rounds takes the match.",
-    rules: [
-      "All 4 of you race the same track at the same time.",
-      "Once the first player crosses the line, a short countdown starts. Not over the line by then? 0 points.",
-      "Points each round: 1st 5, 2nd 3, 3rd 2, 4th 1.",
-      "So whoever finishes 1st usually wins it for their team, unless their teammate doesn't finish in time.",
-      "An admin may make it first to 3 rounds instead.",
-    ],
-    bonuses: ["tm_fastest_lap"],
-  },
 
   // ---- Block 3: duels ----
   battleship: {

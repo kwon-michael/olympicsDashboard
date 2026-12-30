@@ -194,10 +194,10 @@ describe("block 2: game 3 only at 1-1", () => {
     const tied = [HIGH, LOW];
     expect(checkSpin(ctx(d, "block2", tied), low)).toBeNull();
     expect(checkSpin(ctx(d, "block2", tied), other)).toMatch(/two captains/);
-    expect(availableGames(d.steps, pool("block2")).map((g) => g.id)).toEqual(["bobble-league", "trackmania"]);
-    const done = spin(d, "block2", high, "trackmania", tied);
+    expect(availableGames(d.steps, pool("block2")).map((g) => g.id)).toEqual(["bobble-league"]);
+    const done = spin(d, "block2", high, "bobble-league", tied);
     expect(isComplete(done.steps)).toBe(true);
-    expect(playOrder(done.steps).map((p) => p.gameId)).toEqual(["rocket-league", "codenames", "trackmania"]);
+    expect(playOrder(done.steps).map((p) => p.gameId)).toEqual(["rocket-league", "codenames", "bobble-league"]);
   });
 
   it("is skipped at 2-0, and comes back if a result is corrected to 1-1", () => {

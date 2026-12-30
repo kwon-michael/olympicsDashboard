@@ -4,8 +4,8 @@
 // Pure, so it can be tested and shared by the admin page and the server.
 //
 // Block 1: each pool of 3 plays a round robin, one match per pool per round.
-// Block 2: each team plays 2 of the 3 teams in the other pool. The third
-// pairing is left for the Wednesday duel draw ("a team you haven't played").
+// The duels and squad games come from Wednesday's draw instead (DUELS tab):
+// each team duels one other-pool team, then plays the other two on Friday.
 
 import type { MatchBlock } from "@/lib/vo/types";
 
@@ -25,8 +25,6 @@ export const DEFAULT_SLOTS: ScheduleSlot[] = [
   { block: "block1", round: 1, date: "2027-01-04", time: "19:30" },
   { block: "block1", round: 2, date: "2027-01-05", time: "19:30" },
   { block: "block1", round: 3, date: "2027-01-05", time: "21:00" },
-  { block: "block2", round: 1, date: "2027-01-07", time: "19:30" },
-  { block: "block2", round: 2, date: "2027-01-07", time: "21:00" },
 ];
 
 export interface PlannedMatch {
@@ -44,8 +42,8 @@ const ROUND_ROBIN: [number, number][] = [
 ];
 
 /**
- * Every Block 1 and Block 2 match, from the two pools (3 teams each, in team
- * order). Throws if the pools aren't 3 and 3.
+ * Every Block 1 match, from the two pools (3 teams each, in team order).
+ * Throws if the pools aren't 3 and 3.
  */
 export function planWeek(poolA: string[], poolB: string[]): PlannedMatch[] {
   if (poolA.length !== 3 || poolB.length !== 3) throw new Error("Each pool needs exactly 3 teams.");
@@ -55,12 +53,6 @@ export function planWeek(poolA: string[], poolB: string[]): PlannedMatch[] {
       out.push({ block: "block1", round: i + 1, teamAId: pool[x], teamBId: pool[y] });
     }
   });
-  // Two of the three ways to pair the pools off; the third is the duel draw's.
-  for (const shift of [0, 1]) {
-    poolA.forEach((a, i) => {
-      out.push({ block: "block2", round: shift + 1, teamAId: a, teamBId: poolB[(i + shift) % 3] });
-    });
-  }
   return out;
 }
 

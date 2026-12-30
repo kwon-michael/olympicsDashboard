@@ -61,7 +61,7 @@ export interface RoundStart {
 }
 
 /**
- * Create every Block 1 and Block 2 match from the pools, at the given round
+ * Create every Block 1 match from the pools, at the given round
  * times. A pairing that's already in its block (and not cancelled) is left
  * alone, so this is safe to press twice.
  */
@@ -73,7 +73,7 @@ export async function createWeek(starts: RoundStart[]): Promise<ActionResult<{ c
       db.from("vo_teams").select("id,pool,sort_order").order("sort_order").then(check) as Promise<
         Pick<VoTeam, "id" | "pool">[] | null
       >,
-      db.from("vo_matches").select("*").in("block", ["block1", "block2"]).then(check) as Promise<VoMatch[] | null>,
+      db.from("vo_matches").select("*").eq("block", "block1").then(check) as Promise<VoMatch[] | null>,
     ]);
     const poolA = (teams ?? []).filter((t) => t.pool === "A").map((t) => t.id);
     const poolB = (teams ?? []).filter((t) => t.pool === "B").map((t) => t.id);

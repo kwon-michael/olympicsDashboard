@@ -25,8 +25,8 @@ import { cn } from "@/lib/utils";
 
 const BLOCK_SHORT: Record<string, string> = {
   block1: "B1",
-  block2: "B2",
-  block3: "B3",
+  block2: "B3",
+  block3: "B2",
   conduct: "CON",
 };
 

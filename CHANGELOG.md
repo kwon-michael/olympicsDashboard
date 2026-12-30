@@ -6,6 +6,10 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ## v2.1 — Torch Run, the prelim game, and open sign-up
 
+- 27 players: the format page now says 3 teams of 4 and 3 of 5, and SHORT A PLAYER? explains how captains pick
+  who goes short (in captain order until 3 teams have 4; leftovers go to the lowest captains, from the 6th).
+- New week: Fall Guys is out. Block 2 is now the duels (drawn Wed, played by Thu 11 PM) and Block 3 the squad games
+  (Fri), built from the draw. Stored block keys are unchanged; only labels and order moved. See `migrate_new_week.sql`.
 - Trackmania is out: Block 2 is Rocket League, Bobble League and Codenames, and the fastest-lap bonus is gone. Chess
   is renamed Chess (lichess). See `migrate_no_trackmania.sql`.
 - Admin **PLAN** tab: which admin is on logistics and which on broadcast + points, a duel tracker (who plays each

@@ -68,7 +68,7 @@ export const RULES: Record<string, GameRules> = {
     bonuses: ["ow_potg", "ow_most_elims", "ow_most_healing", "ow_most_damage"],
   },
 
-  // ---- Block 2: squad games ----
+  // ---- Block 3: squad games ----
   "rocket-league": {
     format: "3V3 · PRIVATE MATCH · 5 MINUTES",
     win: "Most goals at full time. Tied? Golden-goal overtime.",
@@ -79,7 +79,7 @@ export const RULES: Record<string, GameRules> = {
     ],
   },
   "bobble-league": {
-    format: "5V5 · PRIVATE LOBBY · DEFAULT SETTINGS",
+    format: "3V3 · PRIVATE LOBBY · DEFAULT SETTINGS",
     win: "Most goals at full time. Tied? Play the game's own tiebreak.",
     rules: [
       "Host's team picks the field, the other team kicks off.",
@@ -87,10 +87,10 @@ export const RULES: Record<string, GameRules> = {
     ],
   },
   codenames: {
-    format: "3V3 · HORSEPASTE.COM · 1 BOARD",
+    format: "2V2 · HORSEPASTE.COM · 1 BOARD",
     win: "Find all your agents first.",
     rules: [
-      "1 spymaster and 2 guessers per team.",
+      "1 spymaster and 1 guesser per team.",
       "Both spymasters sit in a voice call with an admin while they play.",
       "Spymasters give a word and a number.",
       "Hit the assassin and you lose on the spot.",
@@ -98,7 +98,7 @@ export const RULES: Record<string, GameRules> = {
     ],
   },
 
-  // ---- Block 3: duels ----
+  // ---- Block 2: duels ----
   battleship: {
     format: "1V1 · BLOOB.IO · BEST OF 3",
     win: "Sink every ship. Win 2 games.",
@@ -198,23 +198,4 @@ export const RULES: Record<string, GameRules> = {
       "Final Jeopardy: wager up to your whole score, written down in secret.",
     ],
   },
-};
-
-/** Fall Guys isn't in vo_games, but it's part of Block 3. */
-export const FALL_GUYS: GameRules & { name: string } = {
-  name: "Fall Guys",
-  format: "ALL 30 PLAYERS · CUSTOM SHOWS",
-  win: "Win the crown. Points for your team all the way there.",
-  rules: [
-    "Everyone joins the same custom lobby. Admins share the code.",
-    "Every show counts, so keep going after you're out.",
-    "Grabbing and blocking other teams is fair game. That's the point.",
-  ],
-  bonuses: [
-    "fg_qualify_r1",
-    "fg_final_round",
-    "fg_crown",
-    "fg_most_alive",
-    "fg_all_five",
-  ],
 };

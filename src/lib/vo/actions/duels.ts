@@ -184,9 +184,9 @@ export async function createBlock2(times: RoundTime[], confirm = false): Promise
     if (existing.length) {
       const drafts = check(await db.from("vo_drafts").select("match_id").in("match_id", existing.map((m) => m.id))) as { match_id: string }[];
       if (drafts.length || existing.some((m) => m.status === "final" || m.status === "live")) {
-        throw new ActionError("A Block 2 match already has a draft or a result. Delete those first to remake Block 2.");
+        throw new ActionError("A squad match already has a draft or a result. Delete those first to remake them.");
       }
-      if (!confirm) throw new ActionError(`This replaces the ${existing.length} Block 2 matches already there. Go ahead?`, "needs_confirm");
+      if (!confirm) throw new ActionError(`This replaces the ${existing.length} squad matches already there. Go ahead?`, "needs_confirm");
     }
 
     const when = new Map<number, string | null>();
@@ -198,7 +198,7 @@ export async function createBlock2(times: RoundTime[], confirm = false): Promise
     }
 
     const matches = block2Matches(state.pairs);
-    const w = writer(actor, `Create Block 2 from the duel draw (${matches.length} matches)`);
+    const w = writer(actor, `Create the squad games from the duel draw (${matches.length} matches)`);
     if (existing.length) check(await w.from("vo_matches").delete().in("id", existing.map((m) => m.id)));
     check(
       await w.from("vo_matches").insert(

@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 
 export const BLOCK_NAMES: Record<MatchBlock, string> = {
   block1: "BLOCK 1: MAIN GAMES",
-  block2: "BLOCK 2: SQUAD GAMES",
-  duel: "DUEL NIGHT",
+  block2: "BLOCK 3: SQUAD GAMES",
+  duel: "BLOCK 2: DUELS",
   finals: "FINALS DAY",
 };
 

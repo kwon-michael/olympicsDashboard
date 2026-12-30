@@ -31,8 +31,8 @@ const BLOCK1_GAMES: Seed<VoGame>[] = [
 
 const BLOCK2_GAMES: Seed<VoGame>[] = [
   { id: "rocket-league", name: "Rocket League", category: "block2", players_per_side: 3, install: "install", win_condition: "Most goals at full time.", active: true },
-  { id: "bobble-league", name: "Bobble League", category: "block2", players_per_side: 5, install: "install", win_condition: "Most goals at full time.", active: true },
-  { id: "codenames", name: "Codenames (horsepaste)", category: "block2", players_per_side: 3, install: "browser", win_condition: "Find all your agents first.", active: true },
+  { id: "bobble-league", name: "Bobble League", category: "block2", players_per_side: 3, install: "install", win_condition: "Most goals at full time.", active: true },
+  { id: "codenames", name: "Codenames (horsepaste)", category: "block2", players_per_side: 2, install: "browser", win_condition: "Find all your agents first.", active: true },
 ];
 
 const DUEL_GAMES: Seed<VoGame>[] = [
@@ -81,24 +81,18 @@ export const DEFAULT_EARNERS: VoEarner[] = (
     { key: "ow_most_healing", label: "OW: most healing", points: 1, block: "block1", per: "match" },
     { key: "ow_most_damage", label: "OW: most damage", points: 1, block: "block1", per: "match" },
     { key: "b1_sub", label: "Subbed in for a team a player short", points: 1, block: "block1", per: "match" },
-    // Block 2
+    // Block 3 (stored as block2): squad games
     { key: "b2_series_win", label: "Series win", points: 8, block: "block2", per: "match" },
     { key: "b2_game_win", label: "Each game won inside a series", points: 2, block: "block2", per: null },
     { key: "b2_sweep", label: "Series sweep (2-0)", points: 2, block: "block2", per: "match" },
-    // Block 3: Duel Night and Fall Guys
+    // Block 2 (stored as block3): duels
     { key: "duel_win", label: "Each duel won", points: 3, block: "block3", per: null },
     { key: "duel_series_win", label: "Duel series win (3+ duels)", points: 6, block: "block3", per: "match" },
     { key: "duel_sweep", label: "Duel sweep (5-0)", points: 2, block: "block3", per: "match" },
-    { key: "fg_qualify_r1", label: "Fall Guys: each player qualifying out of round 1", points: 1, block: "block3", per: "show" },
-    { key: "fg_final_round", label: "Fall Guys: each player reaching the final round", points: 1, block: "block3", per: "show" },
-    { key: "fg_crown", label: "Fall Guys: your player wins the crown", points: 4, block: "block3", per: "show" },
-    { key: "fg_most_alive", label: "Fall Guys: most players alive entering the final", points: 2, block: "block3", per: "show" },
-    { key: "fg_all_five", label: "Fall Guys: all five qualify out of round 1", points: 2, block: "block3", per: "show" },
     // Conduct
     { key: "c_branding", label: "Team branding done on time", points: 2, block: "conduct", per: null },
     { key: "c_full_team", label: "Full team on time", points: 2, block: "conduct", per: "day" },
     { key: "c_checkin", label: "Daily check-in complete", points: 2, block: "conduct", per: "day" },
-    { key: "c_installs", label: "Duel installs confirmed by Friday 6:00 PM", points: 2, block: "conduct", per: null },
     { key: "c_late", label: "Late to a match", points: -2, block: "conduct", per: "match" },
     { key: "c_no_show", label: "No-show, no sub", points: -5, block: "conduct", per: "match" },
   ] satisfies Omit<VoEarner, "sort_order" | "active">[]
@@ -134,7 +128,7 @@ export const DEFAULT_TEMPLATES: VoDraftTemplate[] = [
   },
   {
     id: "block2",
-    name: "Block 2: Squad Games (best of 3)",
+    name: "Block 3: Squad Games (best of 3)",
     game_category: "block2",
     steps: BLOCK2_STEPS,
     // Either captain may spin for game 3; it lands as the game to be played.
@@ -142,7 +136,7 @@ export const DEFAULT_TEMPLATES: VoDraftTemplate[] = [
   },
   {
     id: "duel",
-    name: "Duel Night (1v1, best of 5)",
+    name: "Block 2: Duels (1v1, best of 5)",
     game_category: "duel",
     steps: DUEL_STEPS,
     options: { captainCanSpin: false, lockIn: true, lockInSeconds: 5 },

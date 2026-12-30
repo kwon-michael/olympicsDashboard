@@ -13,8 +13,8 @@ export const EVENT = {
   dates: "3–9 JAN 2027",
   tagline: "A WEEK-LONG TEAM GAMING TOURNAMENT",
   stats: [
-    { value: "30", label: "PLAYERS" },
-    { value: "6", label: "TEAMS OF 5" },
+    { value: "27", label: "PLAYERS" },
+    { value: "6", label: "TEAMS OF 4–5" },
     { value: "7", label: "NIGHTS" },
     { value: "1", label: "CHAMPION" },
   ],
@@ -37,9 +37,9 @@ export const SCHEDULE: ScheduleDay[] = [
   { day: "SUN 3", tag: "LIVE", label: "CAPTAINS + DRAFT", sprite: "users", href: "/teams" },
   { day: "MON 4", tag: "B1", label: "MAIN GAMES", sprite: "gamepad", href: "/matches" },
   { day: "TUE 5", tag: "B1", label: "MAIN GAMES", sprite: "gamepad", href: "/matches" },
-  { day: "WED 6", tag: "DRAW", label: "DUEL DRAW", sprite: "dice", href: "/duels" },
-  { day: "THU 7", tag: "B2", label: "SQUADS", sprite: "gamepad", href: "/matches" },
-  { day: "FRI 8", tag: "B3", label: "DUELS + FALL GUYS", sprite: "swords", href: "/duels" },
+  { day: "WED 6", tag: "B2", label: "DUEL DRAW", sprite: "dice", href: "/duels" },
+  { day: "THU 7", tag: "B2", label: "DUELS DUE 11 PM", sprite: "swords", href: "/duels" },
+  { day: "FRI 8", tag: "B3", label: "SQUADS", sprite: "gamepad", href: "/matches" },
   { day: "SAT 9", tag: "FINALS", label: "FINALS DAY", sprite: "crown", href: "/bracket", highlight: true },
 ];
 
@@ -47,7 +47,7 @@ export const HOW_IT_WORKS: { n: string; title: string; sub: string; body: string
   {
     n: "01",
     title: "DRAFT",
-    sub: "6 TEAMS OF 5",
+    sub: "6 TEAMS OF 4–5",
     body: "Play Torch Run and the Kahoot to put yourself in the running for captain. The 6 captains then draft their squads on opening night, and your team's locked in for the week.",
     sprite: "users",
   },
@@ -55,7 +55,7 @@ export const HOW_IT_WORKS: { n: string; title: string; sub: string; body: string
     n: "02",
     title: "PLAY",
     sub: "3 BLOCKS ONLINE",
-    body: "Monday to Friday, you'll take on the other teams in 5v5s, squad games and 1v1 duels.",
+    body: "Monday to Friday, you'll take on the other teams in 5v5s, 1v1 duels and squad games.",
     sprite: "gamepad",
   },
   {
@@ -85,11 +85,11 @@ export const CAPTAINS_DRAFT: string[] = [
   "This isn't your usual draft. Expect a few twists to spice things up on the night.",
 ];
 
-/** If there's one player too few, one team plays with 4: who, and how. */
+/** 27 players for 6 teams: three teams play with 4. Who, and how. */
 export const SHORT_TEAM: string[] = [
-  "One team plays with 4. Going short comes with its own advantages and disadvantages.",
-  "The 1st captain decides whether to take the 4-player team. Pass, and it's the 2nd captain's call, then the 3rd, and so on.",
-  "Nobody takes it? The 6th captain's team is the one with 4.",
+  "There are 3 teams of 4 and 3 teams of 5. Going short comes with its own advantages and disadvantages.",
+  "The 1st captain decides first whether to take a team of 4. Then it's the 2nd captain's call, then the 3rd, and so on, until 3 teams have 4.",
+  "Not enough takers? The lowest captains' teams have 4, starting with the 6th.",
 ];
 
 /** What the team with 4 does in each block. */
@@ -98,8 +98,8 @@ export const SHORT_HANDED: { when: string; body: string }[] = [
     when: "MAIN GAMES",
     body: "You choose: pick a sub from another team, have an admin play, or go with nobody. A sub earns their own team +1, plus the win or loss points from that match.",
   },
-  { when: "SQUAD GAMES", body: "No subs. One of your players plays twice." },
   { when: "DUELS", body: "No subs. One of your players takes on two duels." },
+  { when: "SQUAD GAMES", body: "No subs. One of your players plays twice." },
 ];
 
 export interface BlockInfo {
@@ -133,29 +133,28 @@ export const BLOCKS: BlockInfo[] = [
   },
   {
     n: "02",
+    title: "DUELS",
+    when: "WED 6 – THU 7",
+    format: "1V1",
+    body: "Wednesday's draw pairs you with a team from the other pool, then both captains get a draw time to pick the games. Everyone plays one 1v1 duel, any time before Thursday at 11 PM.",
+    sprite: "swords",
+    category: "duel",
+    points: [
+      { label: "DUEL WIN", key: "duel_win" },
+      { label: "SERIES", key: "duel_series_win" },
+    ],
+  },
+  {
+    n: "03",
     title: "SQUAD GAMES",
-    when: "THU 7",
-    format: "BEST OF 3",
-    body: "You face 2 teams from the other pool. Higher seed picks game 1, lower seed picks game 2, and if it's 1-1, game 3 is the one nobody picked.",
+    when: "FRI 8",
+    format: "2V2 + 3V3 · BEST OF 3",
+    body: "You face the 2 teams from the other pool you didn't duel. Higher seed picks game 1, lower seed picks game 2, and if it's 1-1, game 3 is the one nobody picked.",
     sprite: "gamepad",
     category: "block2",
     points: [
       { label: "SERIES", key: "b2_series_win" },
       { label: "EACH GAME", key: "b2_game_win" },
-    ],
-  },
-  {
-    n: "03",
-    title: "DUELS + FALL GUYS",
-    when: "FRI 8",
-    format: "1V1",
-    body: "Everyone plays one 1v1 duel. Then all of you jump into Fall Guys together.",
-    sprite: "swords",
-    category: "duel",
-    extraGames: ["FALL GUYS"],
-    points: [
-      { label: "DUEL WIN", key: "duel_win" },
-      { label: "CROWN", key: "fg_crown" },
     ],
   },
 ];
@@ -170,7 +169,6 @@ export const HEADLINE_POINTS: { label: string; key: string }[] = [
 
 /** Bonuses, grouped as the format sheet shows them. The value is the highest of the keys. */
 export const BONUSES: { label: string; keys: string[] }[] = [
-  { label: "FALL GUYS CROWN", keys: ["fg_crown"] },
   { label: "ACE OR PENTAKILL", keys: ["val_ace", "lol_pentakill"] },
   { label: "MVP OR POTG", keys: ["val_mvp", "ow_potg"] },
   { label: "EACH GAME WON", keys: ["b2_game_win"] },
@@ -195,10 +193,10 @@ export const CONDUCT_NOTES: string[] = [
 ];
 
 export const DUEL_STEPS: { title: string; body: string; sprite: PixelSpriteName; tone: string }[] = [
-  { title: "DRAW", body: "Wed: you get paired with a team you haven't played yet", sprite: "dice", tone: "text-bone" },
+  { title: "DRAW", body: "Wed: you get paired with a team from the other pool", sprite: "dice", tone: "text-bone" },
   { title: "BAN 1", body: "Each team bans a game", sprite: "cross", tone: "text-coral" },
   { title: "PICK 2", body: "Each team picks two. Game 5 is left to luck", sprite: "check", tone: "text-signal" },
-  { title: "DUEL", body: "Fri: everyone plays one match", sprite: "swords", tone: "text-gold" },
+  { title: "DUEL", body: "By Thu 11 PM: everyone plays one match", sprite: "swords", tone: "text-gold" },
 ];
 
 export const DUEL_FACTS = {
@@ -206,9 +204,10 @@ export const DUEL_FACTS = {
     { value: "5", label: "DUELS PER TEAM" },
     { value: "1", label: "GAME EACH" },
   ],
+  drawTime:
+    "Both captains get a draw time on Wednesday to ban and pick your games together. The rest of the team's welcome to join.",
   lineups: "Lineups are submitted in secret, and everyone's gets revealed at the same time. No changes after that.",
-  draw: "DRAW: WED 6",
-  install: "INSTALL BY FRI 6 PM",
+  draw: "DRAW: WED 6 · PLAY ANY TIME BEFORE THU 7, 11 PM",
 };
 
 export const FINALS = {

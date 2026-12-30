@@ -67,10 +67,10 @@ INSERT INTO public.vo_plan_tasks (key, title, duty, due, sort_order) VALUES
   ('b1-checkin',  'Check-in: Discord 15 min before, lobby 10 min before', 'logistics', 'MON 4 + TUE 5', 80),
   ('b1-points',   'Enter Block 1 results and bonus points', 'both', 'MON 4 + TUE 5', 90),
   ('duel-draw',   'Run the duel draw live', 'broadcast', 'WED 6', 100),
-  ('b2-points',   'Enter Block 2 results and bonus points', 'both', 'THU 7', 110),
-  ('lineups',     'Get every duel lineup in, then reveal and lock them', 'logistics', 'FRI 8', 120),
-  ('duels',       'Call every duel winner (PLAN, DUELS)', 'both', 'FRI 8', 130),
-  ('fall-guys',   'Run Fall Guys and give out crowns', 'broadcast', 'FRI 8', 140),
+  ('draw-times',  'Give each pair of captains a draw time, and tell their teams (SCHEDULE, MOVE)', 'logistics', 'WED 6', 105),
+  ('lineups',     'Get every duel lineup in, then reveal and lock them', 'logistics', 'WED 6', 120),
+  ('duels',       'Call every duel winner by Thu 11 PM (PLAN, DUELS)', 'both', 'WED 6 + THU 7', 130),
+  ('b2-points',   'Create the squad matches from the draw (DUELS), then enter their results', 'both', 'FRI 8', 145),
   ('seeds',       'Lock seeds and build the bracket', 'both', 'FRI 8', 150),
   ('finals',      'Run Finals Day', 'both', 'SAT 9', 160)
 ON CONFLICT (key) DO NOTHING;

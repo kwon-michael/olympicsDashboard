@@ -178,7 +178,7 @@ export function resultAwards(
 
 /** "Block 2, round 1": how a match is named in notes and the audit log. */
 export function matchLabel(m: { block: MatchBlock; round: number }): string {
-  const name = { block1: "Block 1", block2: "Block 2", duel: "Duel Night", finals: "Finals" }[m.block];
+  const name = { block1: "Block 1", block2: "Block 3 squads", duel: "Block 2 duels", finals: "Finals" }[m.block];
   return `${name}, round ${m.round}`;
 }
 

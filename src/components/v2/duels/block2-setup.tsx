@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================
-// Block2Setup — Block 2's matches, from the draw (admin)
+// Block2Setup — the squad games' matches (Block 3, Fri), from the draw (admin)
 // ============================================
 // Shows exactly what will be created before anything is saved: each team's
 // two other-pool opponents it didn't draw, one per round.
@@ -13,8 +13,8 @@ import { createBlock2 } from "@/lib/vo/actions/duels";
 import { useAction } from "@/lib/vo/use-action";
 import { FieldLabel, Notice, Panel, PixelButton, PixelInput, TeamSwatch } from "@/components/v2/ui";
 
-/** Thursday 7 Jan 2027, in the admin's own time zone. */
-const DEFAULT_TIMES: Record<number, string> = { 1: "2027-01-07T19:45", 2: "2027-01-07T21:00" };
+/** Friday 8 Jan 2027, in the admin's own time zone. */
+const DEFAULT_TIMES: Record<number, string> = { 1: "2027-01-08T19:30", 2: "2027-01-08T21:00" };
 
 export function Block2Setup({ data }: { data: DuelsData }) {
   const state = drawState(data.teams, data.duels);
@@ -26,7 +26,7 @@ export function Block2Setup({ data }: { data: DuelsData }) {
   const team = (id: string) => data.teams.find((t) => t.id === id);
 
   return (
-    <Panel title="BLOCK 2 FROM THE DRAW">
+    <Panel title="SQUAD GAMES (BLOCK 3) FROM THE DRAW">
       {preview.length === 0 ? (
         <p className="text-sm text-dust">Finish the draw first.</p>
       ) : (
@@ -63,7 +63,7 @@ export function Block2Setup({ data }: { data: DuelsData }) {
             </div>
           ))}
 
-          {data.block2.length > 0 && <Notice tone="warn">{data.block2.length} Block 2 matches already exist. Saving replaces them.</Notice>}
+          {data.block2.length > 0 && <Notice tone="warn">{data.block2.length} squad matches already exist. Saving replaces them.</Notice>}
           {saved !== null && <Notice tone="info" onDismiss={() => setSaved(null)}>{saved} matches created.</Notice>}
           {action.error && <Notice onDismiss={action.clearError}>{action.error}</Notice>}
           <PixelButton
@@ -78,7 +78,7 @@ export function Block2Setup({ data }: { data: DuelsData }) {
               if (r.ok) setSaved(r.data.created);
             }}
           >
-            CREATE BLOCK 2 MATCHES
+            CREATE SQUAD MATCHES
           </PixelButton>
         </div>
       )}

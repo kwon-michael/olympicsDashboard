@@ -299,6 +299,16 @@ export interface VoPlanTask {
   created_at: string;
 }
 
+/** A save point on the RESET tab, without its data. Admins only. */
+export interface VoSnapshot {
+  id: string;
+  label: string;
+  kind: "save" | "auto";
+  created_at: string;
+  created_by_name: string | null;
+  summary: Record<string, number>;
+}
+
 /** A player's Kahoot score, for picking captains. Admins only. */
 export interface VoKahoot {
   id: string;
@@ -359,4 +369,5 @@ export type VoTable =
   | "vo_kahoot"
   | "vo_admin_duties"
   | "vo_plan_tasks"
+  | "vo_snapshots"
   | "vo_audit";

@@ -29,6 +29,9 @@ export class FakeDb {
   writes: LoggedWrite[] = [];
   /** Who the session cookie belongs to. */
   userId: string | null = null;
+  /** Database function calls, and what the next one returns. */
+  rpcs: { fn: string; args: Row; headers: Record<string, string> }[] = [];
+  rpcResult: unknown = null;
   private nextId = 1;
 
   rows<T = Row>(table: string): T[] {
@@ -38,6 +41,10 @@ export class FakeDb {
   client(headers: Record<string, string> = {}) {
     return {
       from: (table: string) => new Query(this, table, headers),
+      rpc: async (fn: string, args: Row = {}) => {
+        this.rpcs.push({ fn, args, headers });
+        return { data: this.rpcResult, error: null };
+      },
       auth: { getUser: async () => ({ data: { user: this.userId ? { id: this.userId } : null } }) },
     };
   }

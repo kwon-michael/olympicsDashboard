@@ -18,6 +18,7 @@ const TABS = [
   { href: "/admin/duels", label: "DUELS" },
   { href: "/admin/bracket", label: "BRACKET" },
   { href: "/admin/random-draw", label: "RANDOM DRAW" },
+  { href: "/admin/reset", label: "RESET" },
   { href: "/admin/audit", label: "AUDIT" },
 ];
 

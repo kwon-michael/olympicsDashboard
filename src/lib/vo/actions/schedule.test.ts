@@ -1,4 +1,4 @@
-// The week's schedule and team managers, through the real server actions
+// Pools and team managers, through the real server actions
 // against an in-memory database.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,15 +12,13 @@ vi.mock("@supabase/supabase-js", () => ({
     fake().client(options.global.headers),
 }));
 
-import { createWeek, setTeamManager, splitPools } from "@/lib/vo/actions/schedule";
-import { planWeek, samePair } from "@/lib/vo/schedule";
-import type { VoMatch, VoTeam } from "@/lib/vo/types";
+import { setTeamManager, splitPools } from "@/lib/vo/actions/schedule";
+import type { VoTeam } from "@/lib/vo/types";
 
 const as = (id: string | null) => {
   fake().userId = id;
 };
 const teams = () => fake().rows<VoTeam>("vo_teams");
-const matches = () => fake().rows<VoMatch>("vo_matches");
 const team = (n: number, pool: "A" | "B" | null = null) => ({
   id: `t${n}`,
   name: `Team ${n}`,
@@ -28,9 +26,6 @@ const team = (n: number, pool: "A" | "B" | null = null) => ({
   sort_order: n,
   manager: null,
 });
-const starts = [
-  { block: "block1" as const, round: 1, scheduledAt: "2027-01-05T00:30:00.000Z" },
-];
 
 beforeEach(() => {
   const db = new FakeDb();
@@ -51,38 +46,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("planWeek", () => {
-  const A = ["a1", "a2", "a3"];
-  const B = ["b1", "b2", "b3"];
-  const plan = planWeek(A, B);
-
-  it("has every pool pairing once in Block 1, one match per pool per round", () => {
-    const b1 = plan.filter((m) => m.block === "block1");
-    expect(b1).toHaveLength(6);
-    for (const pool of [A, B]) {
-      for (const [x, y] of [[0, 1], [1, 2], [0, 2]]) {
-        expect(b1.filter((m) => samePair(m, { teamAId: pool[x], teamBId: pool[y] }))).toHaveLength(1);
-      }
-    }
-    for (const r of [1, 2, 3]) expect(b1.filter((m) => m.round === r)).toHaveLength(2);
-  });
-
-  it("is Block 1 only: the duels and squad games come from the draw", () => {
-    expect(plan.every((m) => m.block === "block1")).toBe(true);
-  });
-
-  it("refuses pools that aren't 3 and 3", () => {
-    expect(() => planWeek(["a1", "a2"], B)).toThrow();
-  });
-});
-
 describe("the schedule actions", () => {
   it("lets only admins use them", async () => {
     as("pat");
     expect((await setTeamManager("t1", "Derek")).ok).toBe(false);
     expect((await splitPools()).ok).toBe(false);
-    expect((await createWeek(starts)).ok).toBe(false);
-    expect(matches()).toHaveLength(0);
   });
 
   it("sets and clears a team's manager", async () => {
@@ -100,26 +68,5 @@ describe("the schedule actions", () => {
     expect(asked.ok).toBe(false);
     expect(await splitPools(true)).toMatchObject({ ok: true });
     expect(teams()[0].pool).toBe("A");
-  });
-
-  it("needs both pools full before creating the week", async () => {
-    const res = await createWeek(starts);
-    expect(res.ok).toBe(false);
-    expect(matches()).toHaveLength(0);
-  });
-
-  it("creates all 6 Block 1 matches with their round times, and skips them the second time", async () => {
-    await splitPools();
-    const first = await createWeek(starts);
-    expect(first).toMatchObject({ ok: true, data: { created: 6, skipped: 0 } });
-    expect(matches()).toHaveLength(6);
-    const r1 = matches().filter((m) => m.block === "block1" && m.round === 1);
-    expect(r1.every((m) => m.scheduled_at === "2027-01-05T00:30:00.000Z")).toBe(true);
-    expect(matches().filter((m) => m.block === "block1" && m.round === 2).every((m) => m.scheduled_at === null)).toBe(
-      true
-    );
-    const again = await createWeek(starts);
-    expect(again).toMatchObject({ ok: true, data: { created: 0, skipped: 6 } });
-    expect(matches()).toHaveLength(6);
   });
 });

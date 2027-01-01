@@ -122,6 +122,7 @@ const TABLES: Record<string, string> = {
   vo_kahoot: "KAHOOT",
   vo_admin_duties: "ADMIN DUTIES",
   vo_plan_tasks: "PLAN",
+  vo_snapshots: "SAVE POINT",
   users: "ACCOUNT",
 };
 

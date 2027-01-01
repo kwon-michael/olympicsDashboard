@@ -1,22 +1,21 @@
 "use client";
 
 // ============================================
-// The SCHEDULE tab: team managers, building the week, and the week by day
+// The SCHEDULE tab: team managers, and the week by day
 // ============================================
-// Three panels. TEAMS sets each team's pool and the admin who manages it.
-// BUILD BLOCK 1 creates every Block 1 match from the pools at the round
-// times given; the duels and squad games come from the draw (DUELS tab). THE WEEK lists every match by day and time, with
-// both teams' managers, and lets an admin move a start time.
+// TEAMS sets each team's pool and the admin who manages it. THE WEEK lists
+// every match by day and time, with both teams' managers, and lets an admin
+// change a match's start time or who's playing in it. The duels and squad
+// games come from the draw (DUELS tab).
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { useLive } from "@/lib/vo/live";
 import { MATCHES } from "@/lib/vo/queries";
 import { useAction } from "@/lib/vo/use-action";
-import { createWeek, setTeamManager, splitPools } from "@/lib/vo/actions/schedule";
+import { setTeamManager, splitPools } from "@/lib/vo/actions/schedule";
 import { updateMatch } from "@/lib/vo/actions/matches";
 import { updateTeam } from "@/lib/vo/actions/setup";
-import { DEFAULT_SLOTS, MANAGER_SUGGESTIONS, planWeek, slotStart, type ScheduleSlot } from "@/lib/vo/schedule";
+import { MANAGER_SUGGESTIONS } from "@/lib/vo/schedule";
 import type { MatchBlock, Pool, VoMatch, VoTeam } from "@/lib/vo/types";
 import { BLOCK_NAMES, StatusChip } from "@/components/v2/match-row";
 import { FieldLabel, LoadingBlock, Notice, Panel, PixelButton, PixelInput, PixelSelect, TeamSwatch } from "@/components/v2/ui";
@@ -25,7 +24,7 @@ import { cn } from "@/lib/utils";
 // Block 2 is the duels (stored as "duel"), Block 3 the squads ("block2"). A
 // duel's time is its draw, when both captains ban and pick.
 const SHORT_BLOCK: Record<MatchBlock, string> = { block1: "B1", block2: "B3", duel: "B2 DRAW", finals: "FINALS" };
-/** Blocks whose matches updateMatch can move. */
+/** Blocks whose matches updateMatch can edit. */
 const MOVABLE: MatchBlock[] = ["block1", "block2", "duel"];
 
 const DAY = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -46,7 +45,6 @@ export function ScheduleAdmin() {
     <div className="space-y-6">
       {noColumn && <Notice tone="warn">Run migrate_schedule.sql to save team managers.</Notice>}
       <TeamsPanel teams={data.teams} />
-      <BuildWeek teams={data.teams} matches={data.matches} />
       <TheWeek teams={data.teams} matches={data.matches} />
     </div>
   );
@@ -128,94 +126,6 @@ function TeamRow({ team }: { team: VoTeam }) {
   );
 }
 
-// ---- Build the week ----
-
-function slotLabel(s: ScheduleSlot) {
-  return `BLOCK 1 · ROUND ${s.round}`;
-}
-
-function BuildWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) {
-  const action = useAction();
-  const [slots, setSlots] = useState(DEFAULT_SLOTS);
-  const [done, setDone] = useState<string | null>(null);
-  const poolA = teams.filter((t) => t.pool === "A");
-  const poolB = teams.filter((t) => t.pool === "B");
-  const ready = poolA.length === 3 && poolB.length === 3;
-  const name = (id: string) => teams.find((t) => t.id === id)?.name ?? "?";
-  const plan = ready ? planWeek(poolA.map((t) => t.id), poolB.map((t) => t.id)) : [];
-  const existing = matches.filter((m) => m.block === "block1" && m.status !== "cancelled").length;
-
-  const build = async () => {
-    setDone(null);
-    const r = await action.run(() =>
-      createWeek(slots.map((s) => ({ block: s.block, round: s.round, scheduledAt: slotStart(s) })))
-    );
-    if (r.ok && r.data) {
-      setDone(
-        `Created ${r.data.created} match${r.data.created === 1 ? "" : "es"}` +
-          (r.data.skipped ? `. ${r.data.skipped} were already there.` : ".")
-      );
-    }
-  };
-
-  return (
-    <Panel title="BUILD BLOCK 1">
-      {!ready ? (
-        <Notice tone="info">Put 3 teams in each pool first. Pool A has {poolA.length}, Pool B has {poolB.length}.</Notice>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <ul className="divide-y-2 divide-hairline">
-            {slots.map((s, i) => (
-              <li key={`${s.block}${s.round}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                <p className="font-pixel w-40 text-[10px] leading-none text-dust">{slotLabel(s)}</p>
-                <PixelInput
-                  type="date"
-                  aria-label={`Date for ${slotLabel(s)}`}
-                  className="w-40"
-                  value={s.date}
-                  onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))}
-                />
-                <PixelInput
-                  type="time"
-                  aria-label={`Time for ${slotLabel(s)}`}
-                  className="w-32"
-                  value={s.time}
-                  onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, time: e.target.value } : x)))}
-                />
-                <p className="min-w-0 flex-1 text-xs text-bone">
-                  {plan
-                    .filter((m) => m.block === s.block && m.round === s.round)
-                    .map((m) => `${name(m.teamAId)} v ${name(m.teamBId)}`)
-                    .join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-wrap items-center gap-3">
-            <PixelButton size="sm" loading={action.pending} onClick={build}>
-              CREATE {plan.length} MATCHES
-            </PixelButton>
-            {existing > 0 && (
-              <span className="text-xs text-dust">
-                {existing} Block 1 match{existing === 1 ? " is" : "es are"} already made. Those pairings get skipped.
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-dust">
-            Duels (Wed–Thu) and squad games (Fri) come from the draw, on the{" "}
-            <Link href="/admin/duels" className="text-signal hover:underline">
-              DUELS
-            </Link>{" "}
-            tab.
-          </p>
-          {done && <Notice tone="info" onDismiss={() => setDone(null)}>{done}</Notice>}
-          {action.error && <Notice onDismiss={action.clearError}>{action.error}</Notice>}
-        </div>
-      )}
-    </Panel>
-  );
-}
-
 // ---- The week, by day ----
 
 function TheWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) {
@@ -245,7 +155,7 @@ function TheWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) {
               <h3 className="font-pixel mb-2 text-[10px] leading-none text-signal sm:text-xs">{d.day}</h3>
               <ul className="divide-y-2 divide-hairline">
                 {d.list.map((m) => (
-                  <WeekRow key={`${m.id}|${m.scheduled_at}`} match={m} byId={byId} />
+                  <WeekRow key={`${m.id}|${m.scheduled_at}|${m.team_a_id}|${m.team_b_id}`} match={m} byId={byId} teams={teams} />
                 ))}
               </ul>
             </section>
@@ -255,7 +165,7 @@ function TheWeek({ teams, matches }: { teams: VoTeam[]; matches: VoMatch[] }) {
               <h3 className="font-pixel mb-2 text-[10px] leading-none text-[#F2C14E] sm:text-xs">NO TIME YET</h3>
               <ul className="divide-y-2 divide-hairline">
                 {untimed.map((m) => (
-                  <WeekRow key={`${m.id}|none`} match={m} byId={byId} />
+                  <WeekRow key={`${m.id}|none|${m.team_a_id}|${m.team_b_id}`} match={m} byId={byId} teams={teams} />
                 ))}
               </ul>
             </section>
@@ -279,11 +189,21 @@ function Side({ team }: { team: VoTeam | undefined }) {
   );
 }
 
-function WeekRow({ match, byId }: { match: VoMatch; byId: Map<string, VoTeam> }) {
+function WeekRow({ match, byId, teams }: { match: VoMatch; byId: Map<string, VoTeam>; teams: VoTeam[] }) {
   const action = useAction();
   const [editing, setEditing] = useState(false);
   const [when, setWhen] = useState(match.scheduled_at ? toLocalInput(match.scheduled_at) : "");
+  const [teamA, setTeamA] = useState(match.team_a_id ?? "");
+  const [teamB, setTeamB] = useState(match.team_b_id ?? "");
   const movable = MOVABLE.includes(match.block) && !!match.team_a_id && !!match.team_b_id;
+
+  const cancel = () => {
+    setEditing(false);
+    setWhen(match.scheduled_at ? toLocalInput(match.scheduled_at) : "");
+    setTeamA(match.team_a_id ?? "");
+    setTeamB(match.team_b_id ?? "");
+    action.clearError();
+  };
 
   const save = async () => {
     const iso = when ? new Date(when).toISOString() : null;
@@ -291,8 +211,8 @@ function WeekRow({ match, byId }: { match: VoMatch; byId: Map<string, VoTeam> })
       updateMatch(match.id, {
         block: match.block,
         round: match.round,
-        teamAId: match.team_a_id!,
-        teamBId: match.team_b_id!,
+        teamAId: teamA,
+        teamBId: teamB,
         scheduledAt: iso,
       })
     );
@@ -316,7 +236,7 @@ function WeekRow({ match, byId }: { match: VoMatch; byId: Map<string, VoTeam> })
         <StatusChip status={match.status} />
         {movable && !editing && (
           <PixelButton size="sm" variant="ghost" onClick={() => setEditing(true)}>
-            MOVE
+            EDIT
           </PixelButton>
         )}
       </div>
@@ -326,10 +246,25 @@ function WeekRow({ match, byId }: { match: VoMatch; byId: Map<string, VoTeam> })
             <FieldLabel htmlFor={`when-${match.id}`}>START</FieldLabel>
             <PixelInput id={`when-${match.id}`} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
           </div>
-          <PixelButton size="sm" loading={action.pending} onClick={save}>
+          {([
+            ["a", teamA, setTeamA],
+            ["b", teamB, setTeamB],
+          ] as const).map(([side, value, set]) => (
+            <div key={side} className="flex flex-col gap-1">
+              <FieldLabel htmlFor={`team-${side}-${match.id}`}>{side === "a" ? "TEAM" : "VS"}</FieldLabel>
+              <PixelSelect id={`team-${side}-${match.id}`} value={value} onChange={(e) => set(e.target.value)}>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </PixelSelect>
+            </div>
+          ))}
+          <PixelButton size="sm" loading={action.pending} disabled={teamA === teamB} onClick={save}>
             SAVE
           </PixelButton>
-          <PixelButton size="sm" variant="ghost" onClick={() => setEditing(false)}>
+          <PixelButton size="sm" variant="ghost" onClick={cancel}>
             CANCEL
           </PixelButton>
         </div>

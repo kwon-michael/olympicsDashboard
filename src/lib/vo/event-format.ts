@@ -163,8 +163,8 @@ export const BLOCKS: BlockInfo[] = [
 export const HEADLINE_POINTS: { label: string; key: string }[] = [
   { label: "5V5 WIN", key: "b1_match_win" },
   { label: "5V5 LOSS", key: "b1_match_loss" },
-  { label: "SQUAD SERIES WIN", key: "b2_series_win" },
   { label: "DUEL WIN", key: "duel_win" },
+  { label: "SQUAD SERIES WIN", key: "b2_series_win" },
 ];
 
 /** Bonuses, grouped as the format sheet shows them. The value is the highest of the keys. */

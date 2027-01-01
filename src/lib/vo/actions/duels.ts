@@ -45,7 +45,8 @@ async function loadDraw() {
     db.from("vo_teams").select("*").order("sort_order").then(check) as Promise<VoTeam[]>,
     db.from("vo_matches").select("*").eq("block", "duel").then(check) as Promise<VoMatch[]>,
   ]);
-  return { teams, duels, state: drawState(teams, duels) };
+  // Cancelled duels stay in the table as history, but they're not part of the draw.
+  return { teams, duels: duels.filter((m) => m.status !== "cancelled"), state: drawState(teams, duels) };
 }
 
 /** Duel matches that have moved past the draw: a draft, or a result. */
@@ -180,7 +181,10 @@ export async function createBlock2(times: RoundTime[], confirm = false): Promise
     if (state.nextA) throw new ActionError("Finish the duel draw first.");
 
     const db = reader();
-    const existing = check(await db.from("vo_matches").select("*").eq("block", "block2")) as VoMatch[];
+    // Cancelled squad matches are history: they're left alone, and don't count.
+    const existing = (check(await db.from("vo_matches").select("*").eq("block", "block2")) as VoMatch[]).filter(
+      (m) => m.status !== "cancelled"
+    );
     if (existing.length) {
       const drafts = check(await db.from("vo_drafts").select("match_id").in("match_id", existing.map((m) => m.id))) as { match_id: string }[];
       if (drafts.length || existing.some((m) => m.status === "final" || m.status === "live")) {
@@ -228,7 +232,7 @@ async function loadDuel(draftId: string): Promise<DuelLoaded> {
   const draft = check(await db.from("vo_drafts").select("*").eq("id", draftId).maybeSingle()) as VoDraft | null;
   if (!draft) throw new ActionError("That draft no longer exists.", "conflict");
   const match = check(await db.from("vo_matches").select("block").eq("id", draft.match_id).maybeSingle()) as Pick<VoMatch, "block"> | null;
-  if (match?.block !== "duel") throw new ActionError("Lineups are only for Duel Night.");
+  if (match?.block !== "duel") throw new ActionError("Lineups are only for duels.");
   if (!isComplete(draft.steps)) throw new ActionError("Lineups open once the draft has all five games.");
   if (!draft.high_seed_team_id || !draft.low_seed_team_id) throw new ActionError("This duel is missing a team.");
   return {

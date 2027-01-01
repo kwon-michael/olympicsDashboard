@@ -285,7 +285,7 @@ export default function NextHomePage() {
               THE VIRTUALYMPICS
             </h3>
             <p className="mt-2.5 text-[11px] leading-relaxed text-dust/80 sm:text-xs">
-              Six teams of five. Main games, squad games, Duel Night and a
+              Six teams of four or five. Main games, duels, squad games and a
               double-elimination Finals Day, with every pick, ban and point live
               on this site.
             </p>

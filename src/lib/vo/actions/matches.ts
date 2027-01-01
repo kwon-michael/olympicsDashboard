@@ -45,7 +45,7 @@ export interface MatchInput {
 }
 
 async function cleanMatchInput(input: MatchInput) {
-  if (!MATCH_BLOCKS.includes(input.block)) throw new ActionError("Pick Block 1, Block 2 or Duel Night.");
+  if (!MATCH_BLOCKS.includes(input.block)) throw new ActionError("Pick Block 1, the duels or the squad games.");
   const round = Number(input.round);
   if (!Number.isInteger(round) || round < 1 || round > 20) throw new ActionError("Round must be a whole number from 1 to 20.");
   if (!input.teamAId || !input.teamBId) throw new ActionError("Pick both teams.");

@@ -6,6 +6,14 @@ All notable features and changes to the Casualympics™ Dashboard are documented
 
 ## v2.1 — Torch Run, the prelim game, and open sign-up
 
+- Fix: CREATE SQUAD MATCHES, and redoing or resetting the duel draw, no longer refuse because a cancelled match
+  still has a draft. Cancelled matches are left alone. Duels now come before squad games on the scoring numbers
+  and the home page.
+- RESET tab: save points. SAVE copies teams, matches, drafts, points, runs, Kahoot, to-dos, settings and roles;
+  RESTORE puts one back after saving the current state, so every restore can be undone (UNDO LAST RESTORE).
+  Accounts, the game list and the audit log aren't touched. Needs migrate_snapshots.sql.
+- SCHEDULE tab: the BUILD BLOCK 1 box is gone (Block 1 is now one match at a time, Mon and Tue at 7:30, 8:30 and
+  9:30 PM). Each match in THE WEEK has EDIT, to change its start time or either team.
 - Torch Run scoring: distance is worth 0.72x at the start and grows with the game's speed (about 2.3x by
   2½ minutes), embers are 24 and stars 120. A great 2-minute run is about 35% of it plus a perfect Kahoot.
 - Torch Run: gaps too wide to jump, which need a lunge (from 40 s, on walkways from 60 s), and one with a column

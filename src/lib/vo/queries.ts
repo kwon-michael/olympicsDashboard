@@ -14,6 +14,7 @@ import type {
   VoAdminDuty,
   VoKahoot,
   VoPlanTask,
+  VoSnapshot,
   VoDraft,
   VoDraftSecret,
   VoDraftTemplate,
@@ -173,6 +174,19 @@ export const PRELIM = {
   tables: ["vo_prelim_runs"] as VoTable[],
   async fetch(supabase: SupabaseClient): Promise<RankedBest[]> {
     return rankPrelim(await supabase.from("vo_prelim_best").select("*").then(rows<PrelimBest[]>));
+  },
+};
+
+/** The RESET tab's save points, newest first, without their data. Admins only (RLS). */
+export const SNAPSHOTS = {
+  key: "snapshots",
+  tables: ["vo_snapshots"] as VoTable[],
+  async fetch(supabase: SupabaseClient): Promise<VoSnapshot[]> {
+    return supabase
+      .from("vo_snapshots")
+      .select("id, label, kind, created_at, created_by_name, summary")
+      .order("created_at", { ascending: false })
+      .then(rows<VoSnapshot[]>);
   },
 };
 
